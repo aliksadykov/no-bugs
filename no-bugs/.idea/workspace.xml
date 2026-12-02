@@ -5,7 +5,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="03137de5-8726-454a-a045-43c7805572e7" name="Changes" comment="practice tets">
-      <change afterPath="$PROJECT_DIR$/../ExpressJava/.idea/ExpressJava.iml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/iteartion_1/CreateAccountTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/iteartion_1/CreateUserTest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -52,43 +54,27 @@
   <component name="ProjectViewState">
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "HttpClient.Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=.executor": "httpExecutor",
-    "HttpClient.Negative test: Admin cant create user with blank username.executor": "httpExecutor",
-    "HttpClient.User can't deposit sum < 0.00.executor": "httpExecutor",
-    "HttpClient.iteration_1 ▏#1.executor": "httpExecutor",
-    "HttpClient:http:Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=": "[]",
-    "HttpClient:http:iteration_1 ▏#1": "[]",
-    "JUnit.LoginUserTest.adminCanGenerateAuthTokenTest.executor": "Run",
-    "JUnit.LoginUserTest.userCanGenerateAuthTokenTest.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "git-widget-placeholder": "main",
-    "kotlin-language-version-configured": "true",
-    "onboarding.tips.debug.path": "/Users/sadykov.alik/IdeaProjects/no-bugs/src/main/java/org/example/Main.java",
-    "settings.editor.selected.configurable": "preferences.pluginManager"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;HttpClient.Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=.executor&quot;: &quot;httpExecutor&quot;,
+    &quot;HttpClient.Negative test: Admin cant create user with blank username.executor&quot;: &quot;httpExecutor&quot;,
+    &quot;HttpClient.User can't deposit sum &lt; 0.00.executor&quot;: &quot;httpExecutor&quot;,
+    &quot;HttpClient.iteration_1 ▏#1.executor&quot;: &quot;httpExecutor&quot;,
+    &quot;HttpClient:http:Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=&quot;: &quot;[]&quot;,
+    &quot;HttpClient:http:iteration_1 ▏#1&quot;: &quot;[]&quot;,
+    &quot;JUnit.LoginUserTest.adminCanGenerateAuthTokenTest.executor&quot;: &quot;Run&quot;,
+    &quot;JUnit.LoginUserTest.userCanGenerateAuthTokenTest.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;onboarding.tips.debug.path&quot;: &quot;/Users/sadykov.alik/IdeaProjects/no-bugs/src/main/java/org/example/Main.java&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
   }
-}]]></component>
-  <component name="RunDashboard">
-    <option name="configurationStatuses">
-      <map>
-        <entry key="intellijHttpClient">
-          <value>
-            <map>
-              <entry key="Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=" value="STOPPED" />
-              <entry key="Negative test: Admin cant create user with blank username" value="STOPPED" />
-              <entry key="User can't deposit sum &lt; 0.00" value="STOPPED" />
-              <entry key="iteration_1 ▏#1" value="STOPPED" />
-            </map>
-          </value>
-        </entry>
-      </map>
-    </option>
-  </component>
+}</component>
   <component name="RunManager" selected="JUnit.LoginUserTest.userCanGenerateAuthTokenTest">
     <configuration name="LoginUserTest.adminCanGenerateAuthTokenTest" type="JUnit" factoryName="JUnit" temporary="true" nameIsGenerated="true">
       <module name="no-bugs" />
