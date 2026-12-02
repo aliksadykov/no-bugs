@@ -1,0 +1,979 @@
+Index: src/main/java/org/example/Main.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/src/main/java/org/example/Main.java b/src/main/java/org/example/Main.java
+new file mode 100644
+--- /dev/null	(date 1796189997460)
++++ b/src/main/java/org/example/Main.java	(date 1796189997460)
+@@ -0,0 +1,17 @@
++package org.example;
++
++//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
++// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
++public class Main {
++    public static void main(String[] args) {
++        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
++        // to see how IntelliJ IDEA suggests fixing it.
++        System.out.printf("Hello and welcome!");
++
++        for (int i = 1; i <= 5; i++) {
++            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
++            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
++            System.out.println("i = " + i);
++        }
++    }
++}
+\ No newline at end of file
+Index: .idea/misc.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/misc.xml b/.idea/misc.xml
+new file mode 100644
+--- /dev/null	(date 1796189914029)
++++ b/.idea/misc.xml	(date 1796189914029)
+@@ -0,0 +1,14 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project version="4">
++  <component name="ExternalStorageConfigurationManager" enabled="true" />
++  <component name="MavenProjectsManager">
++    <option name="originalFiles">
++      <list>
++        <option value="$PROJECT_DIR$/pom.xml" />
++      </list>
++    </option>
++  </component>
++  <component name="ProjectRootManager" version="2" languageLevel="JDK_21" default="true" project-jdk-name="corretto-21" project-jdk-type="JavaSDK">
++    <output url="file://$PROJECT_DIR$/out" />
++  </component>
++</project>
+\ No newline at end of file
+Index: requests/iteration_1.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/requests/iteration_1.http b/requests/iteration_1.http
+new file mode 100644
+--- /dev/null	(date 1796189997471)
++++ b/requests/iteration_1.http	(date 1796189997471)
+@@ -0,0 +1,117 @@
++### Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=
++
++POST http://localhost:4111/api/v1/auth/login
++Content-Type: application/json
++
++{
++  "username": "admin",
++  "password": "admin"
++}
++
++### Positive test: Create user by admin with correct name
++
++POST http://localhost:4111/api/v1/admin/users
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
++
++{
++  "username": "kate1998",
++  "password": "kate1998",
++  "role": "USER"
++}
++
++### Negative test: Admin can't create user with blank username
++
++POST http://localhost:4111/api/v1/admin/users
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
++
++{
++  "username": "",
++  "password": "kate1998",
++  "role": "USER"
++}
++
++### Negative test: Admin can't create user with 2 characters in username
++
++POST http://localhost:4111/api/v1/admin/users
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
++
++{
++  "username": "ab",
++  "password": "kate1998",
++  "role": "USER"
++}
++
++### Negative test: Admin can't create user with 16 characters in username
++
++POST http://localhost:4111/api/v1/admin/users
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
++
++{
++  "username": "abcdfabcdfabcdfa",
++  "password": "kate1998",
++  "role": "USER"
++}
++
++### Negative test: Admin can't create user with username contains @$%()<>
++
++POST http://localhost:4111/api/v1/admin/users
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
++
++{
++  "username": "@#()",
++  "password": "kate1998",
++  "role": "USER"
++}
++
++### Negative test: Admin can't create user with blank password
++
++POST http://localhost:4111/api/v1/admin/users
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
++
++{
++  "username": "{{$random.uuid}}",
++  "password": "",
++  "role": "USER"
++}
++
++### Negative test: Admin can't create user with password less than 8 characters
++
++POST http://localhost:4111/api/v1/admin/users
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
++
++{
++  "username": "{{$random.uuid}}",
++  "password": "1234567",
++  "role": "USER"
++}
++
++### Negative test: Create user that already exist
++
++POST http://localhost:4111/api/v1/admin/users
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
++
++{
++  "username": "kate1998",
++  "password": "kate1998",
++  "role": "USER"
++}
++
++### Positive test: Authorized user can create account
++
++POST http://localhost:4111/api/v1/accounts
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
++
++### Positive test: Check account was created
++
++POST http://localhost:4111/api/v1/customer/accounts
++Content-Type: application/json
++authorization: Basic YWRtaW46YWRtaW4=
+\ No newline at end of file
+Index: .idea/.gitignore
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/.gitignore b/.idea/.gitignore
+new file mode 100644
+--- /dev/null	(date 1796189997468)
++++ b/.idea/.gitignore	(date 1796189997468)
+@@ -0,0 +1,10 @@
++# Default ignored files
++/shelf/
++/workspace.xml
++# Ignored default folder with query files
++/queries/
++# Datasource local storage ignored files
++/dataSources/
++/dataSources.local.xml
++# Editor-based HTTP Client requests
++/httpRequests/
+Index: .idea/encodings.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/encodings.xml b/.idea/encodings.xml
+new file mode 100644
+--- /dev/null	(date 1796189997465)
++++ b/.idea/encodings.xml	(date 1796189997465)
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project version="4">
++  <component name="Encoding">
++    <file url="file://$PROJECT_DIR$/src/main/java" charset="UTF-8" />
++    <file url="file://$PROJECT_DIR$/src/main/resources" charset="UTF-8" />
++  </component>
++</project>
+\ No newline at end of file
+Index: src/test/java/iteartion_1/LoginUserTest.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/src/test/java/iteartion_1/LoginUserTest.java b/src/test/java/iteartion_1/LoginUserTest.java
+new file mode 100644
+--- /dev/null	(date 1796189997954)
++++ b/src/test/java/iteartion_1/LoginUserTest.java	(date 1796189997954)
+@@ -0,0 +1,78 @@
++package iteartion_1;
++
++import io.restassured.RestAssured;
++import io.restassured.filter.log.RequestLoggingFilter;
++import io.restassured.filter.log.ResponseLoggingFilter;
++import io.restassured.http.ContentType;
++import org.hamcrest.Matchers;
++import org.junit.jupiter.api.BeforeAll;
++import org.junit.jupiter.api.Test;
++
++import java.util.List;
++
++import static io.restassured.RestAssured.given;
++
++public class LoginUserTest {
++    @BeforeAll
++    public static void setUpRestAssured() {
++        RestAssured.filters(
++                List.of(new RequestLoggingFilter(),
++                        new ResponseLoggingFilter())
++        );
++
++    }
++
++    @Test
++    public void adminCanGenerateAuthTokenTest() {
++        given()
++                .contentType(ContentType.JSON)
++                .accept(ContentType.JSON)
++                .body("""
++                 {
++                     "username": "admin",
++                     "password": "admin"
++                 }
++                 """)
++                .post("http://localhost:4111/api/v1/auth/login")
++                .then()
++                .assertThat()
++                .statusCode(200)
++                .header("authorization", "Basic YWRtaW46YWRtaW4=");
++
++    }
++
++    @Test
++    public void userCanGenerateAuthTokenTest() {
++        given()
++                .contentType(ContentType.JSON)
++                .accept(ContentType.JSON)
++                .header("authorization", "Basic YWRtaW46YWRtaW4=")
++                .body("""
++                 {
++                     "username": "kate2000",
++                     "password": "Kate2000#",
++                     "role": "USER"
++                 }
++                 """)
++                .post("http://localhost:4111/api/v1/admin/users")
++                .then()
++                .assertThat()
++                .statusCode(201);
++
++        given()
++                .contentType(ContentType.JSON)
++                .accept(ContentType.JSON)
++                .body("""
++                 {
++                     "username": "kate2000",
++                     "password": "Kate2000#"
++                 }
++                 """)
++                .post("http://localhost:4111/api/v1/auth/login")
++                .then()
++                .assertThat()
++                .statusCode(200)
++                .header("authorization", Matchers.notNullValue());
++
++    }
++}
+Index: .idea/vcs.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/vcs.xml b/.idea/vcs.xml
+new file mode 100644
+--- /dev/null	(date 1796189997463)
++++ b/.idea/vcs.xml	(date 1796189997463)
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project version="4">
++  <component name="VcsDirectoryMappings">
++    <mapping directory="$PROJECT_DIR$/.." vcs="Git" />
++  </component>
++</project>
+\ No newline at end of file
+Index: .idea/httpClient/11-26/iteration_1 ▏#1-103039.req.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/iteration_1 ▏#1-103039.req.http b/.idea/httpClient/11-26/iteration_1 ▏#1-103039.req.http
+new file mode 100644
+--- /dev/null	(date 1796189997476)
++++ b/.idea/httpClient/11-26/iteration_1 ▏#1-103039.req.http	(date 1796189997476)
+@@ -0,0 +1,12 @@
++### iteration_1 ▏#1
++POST https://localhost:4111/api/v1/auth/login HTTP/1.1
++Accept: */*
++Accept-Encoding: deflate, gzip, x-gzip
++Content-Type: application/json
++User-Agent: IntelliJ HTTP Request/IntelliJ IDEA 2025.3
++Content-Length: 48
++
++{
++  "username": "admin",
++  "password": "admin"
++}
+\ No newline at end of file
+Index: .idea/httpClient/http-client.cookies
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/http-client.cookies b/.idea/httpClient/http-client.cookies
+new file mode 100644
+--- /dev/null	(date 1796189997473)
++++ b/.idea/httpClient/http-client.cookies	(date 1796189997473)
+@@ -0,0 +1,2 @@
++# domain	path	name	value	date
++localhost	/	JSESSIONID	04B6CCC84A8265BF5776FBE8D420234F	-1
+\ No newline at end of file
+Index: .idea/httpClient/11-26/iteration_1 ▏#1-103111.req.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/iteration_1 ▏#1-103111.req.http b/.idea/httpClient/11-26/iteration_1 ▏#1-103111.req.http
+new file mode 100644
+--- /dev/null	(date 1796189997483)
++++ b/.idea/httpClient/11-26/iteration_1 ▏#1-103111.req.http	(date 1796189997483)
+@@ -0,0 +1,12 @@
++### iteration_1 ▏#1
++POST http://localhost:4111/api/v1/auth/login HTTP/1.1
++Accept: */*
++Accept-Encoding: deflate, gzip, x-gzip
++Content-Type: application/json
++User-Agent: IntelliJ HTTP Request/IntelliJ IDEA 2025.3
++Content-Length: 48
++
++{
++  "username": "admin",
++  "password": "admin"
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/iteration_1 ▏#1-102947.req.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/iteration_1 ▏#1-102947.req.http b/.idea/httpClient/11-26/iteration_1 ▏#1-102947.req.http
+new file mode 100644
+--- /dev/null	(date 1796189997481)
++++ b/.idea/httpClient/11-26/iteration_1 ▏#1-102947.req.http	(date 1796189997481)
+@@ -0,0 +1,12 @@
++### iteration_1 ▏#1
++POST https://localhost:4111/api/v1/auth/login HTTP/1.1
++Accept: */*
++Accept-Encoding: deflate, gzip, x-gzip
++Content-Type: application/json
++User-Agent: IntelliJ HTTP Request/IntelliJ IDEA 2025.3
++Content-Length: 48
++
++{
++  "username": "admin",
++  "password": "admin"
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/iteration_1 ▏#1-102947.error.log
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/iteration_1 ▏#1-102947.error.log b/.idea/httpClient/11-26/iteration_1 ▏#1-102947.error.log
+new file mode 100644
+--- /dev/null	(date 1796189997479)
++++ b/.idea/httpClient/11-26/iteration_1 ▏#1-102947.error.log	(date 1796189997479)
+@@ -0,0 +1,38 @@
++java.util.concurrent.CompletionException: javax.net.ssl.SSLException: Unrecognized SSL message, plaintext connection?
++	at java.base/java.util.concurrent.CompletableFuture.encodeRelay(CompletableFuture.java:368)
++	at java.base/java.util.concurrent.CompletableFuture.completeRelay(CompletableFuture.java:377)
++	at java.base/java.util.concurrent.CompletableFuture$UniCompose.tryFire(CompletableFuture.java:1152)
++	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
++	at java.base/java.util.concurrent.CompletableFuture.completeExceptionally(CompletableFuture.java:2194)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate.stopOnError(SSLFlowDelegate.java:1013)
++	at java.base/java.util.concurrent.CompletableFuture.uniExceptionally(CompletableFuture.java:990)
++	at java.base/java.util.concurrent.CompletableFuture$UniExceptionally.tryFire(CompletableFuture.java:974)
++	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
++	at java.base/java.util.concurrent.CompletableFuture.completeExceptionally(CompletableFuture.java:2194)
++	at java.net.http/jdk.internal.net.http.common.SubscriberWrapper$DownstreamPusher.run1(SubscriberWrapper.java:295)
++	at java.net.http/jdk.internal.net.http.common.SubscriberWrapper$DownstreamPusher.run(SubscriberWrapper.java:259)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$LockingRestartableTask.run(SequentialScheduler.java:182)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$CompleteRestartableTask.run(SequentialScheduler.java:149)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$SchedulableTask.run(SequentialScheduler.java:207)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler.runOrSchedule(SequentialScheduler.java:280)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler.runOrSchedule(SequentialScheduler.java:233)
++	at java.net.http/jdk.internal.net.http.common.SubscriberWrapper.errorCommon(SubscriberWrapper.java:421)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader.errorCommon(SSLFlowDelegate.java:384)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader.processData(SSLFlowDelegate.java:517)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader$ReaderDownstreamPusher.run(SSLFlowDelegate.java:283)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$LockingRestartableTask.run(SequentialScheduler.java:182)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$CompleteRestartableTask.run(SequentialScheduler.java:149)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$SchedulableTask.run(SequentialScheduler.java:207)
++	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
++	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
++	at java.base/java.lang.Thread.run(Thread.java:1583)
++Caused by: javax.net.ssl.SSLException: Unrecognized SSL message, plaintext connection?
++	at java.base/sun.security.ssl.SSLEngineInputRecord.bytesInCompletePacket(SSLEngineInputRecord.java:145)
++	at java.base/sun.security.ssl.SSLEngineInputRecord.bytesInCompletePacket(SSLEngineInputRecord.java:64)
++	at java.base/sun.security.ssl.SSLEngineImpl.readRecord(SSLEngineImpl.java:612)
++	at java.base/sun.security.ssl.SSLEngineImpl.unwrap(SSLEngineImpl.java:506)
++	at java.base/sun.security.ssl.SSLEngineImpl.unwrap(SSLEngineImpl.java:482)
++	at java.base/javax.net.ssl.SSLEngine.unwrap(SSLEngine.java:679)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader.unwrapBuffer(SSLFlowDelegate.java:556)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader.processData(SSLFlowDelegate.java:452)
++	... 7 more
+Index: .idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username-105804.req.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username-105804.req.http b/.idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username-105804.req.http
+new file mode 100644
+--- /dev/null	(date 1796189997490)
++++ b/.idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username-105804.req.http	(date 1796189997490)
+@@ -0,0 +1,14 @@
++### Negative test: Admin cant create user with blank username
++POST http://localhost:4111/api/v1/admin/users HTTP/1.1
++Accept: */*
++Accept-Encoding: deflate, gzip, x-gzip
++authorization: Basic YWRtaW46YWRtaW4=
++Content-Type: application/json
++User-Agent: IntelliJ HTTP Request/IntelliJ IDEA 2025.3
++Content-Length: 64
++
++{
++  "username": "",
++  "password": "kate1998",
++  "role": "USER"
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/iteration_1 ▏#1-103039.error.log
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/iteration_1 ▏#1-103039.error.log b/.idea/httpClient/11-26/iteration_1 ▏#1-103039.error.log
+new file mode 100644
+--- /dev/null	(date 1796189997488)
++++ b/.idea/httpClient/11-26/iteration_1 ▏#1-103039.error.log	(date 1796189997488)
+@@ -0,0 +1,38 @@
++java.util.concurrent.CompletionException: javax.net.ssl.SSLException: Unrecognized SSL message, plaintext connection?
++	at java.base/java.util.concurrent.CompletableFuture.encodeRelay(CompletableFuture.java:368)
++	at java.base/java.util.concurrent.CompletableFuture.completeRelay(CompletableFuture.java:377)
++	at java.base/java.util.concurrent.CompletableFuture$UniCompose.tryFire(CompletableFuture.java:1152)
++	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
++	at java.base/java.util.concurrent.CompletableFuture.completeExceptionally(CompletableFuture.java:2194)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate.stopOnError(SSLFlowDelegate.java:1013)
++	at java.base/java.util.concurrent.CompletableFuture.uniExceptionally(CompletableFuture.java:990)
++	at java.base/java.util.concurrent.CompletableFuture$UniExceptionally.tryFire(CompletableFuture.java:974)
++	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
++	at java.base/java.util.concurrent.CompletableFuture.completeExceptionally(CompletableFuture.java:2194)
++	at java.net.http/jdk.internal.net.http.common.SubscriberWrapper$DownstreamPusher.run1(SubscriberWrapper.java:295)
++	at java.net.http/jdk.internal.net.http.common.SubscriberWrapper$DownstreamPusher.run(SubscriberWrapper.java:259)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$LockingRestartableTask.run(SequentialScheduler.java:182)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$CompleteRestartableTask.run(SequentialScheduler.java:149)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$SchedulableTask.run(SequentialScheduler.java:207)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler.runOrSchedule(SequentialScheduler.java:280)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler.runOrSchedule(SequentialScheduler.java:233)
++	at java.net.http/jdk.internal.net.http.common.SubscriberWrapper.errorCommon(SubscriberWrapper.java:421)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader.errorCommon(SSLFlowDelegate.java:384)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader.processData(SSLFlowDelegate.java:517)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader$ReaderDownstreamPusher.run(SSLFlowDelegate.java:283)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$LockingRestartableTask.run(SequentialScheduler.java:182)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$CompleteRestartableTask.run(SequentialScheduler.java:149)
++	at java.net.http/jdk.internal.net.http.common.SequentialScheduler$SchedulableTask.run(SequentialScheduler.java:207)
++	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
++	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
++	at java.base/java.lang.Thread.run(Thread.java:1583)
++Caused by: javax.net.ssl.SSLException: Unrecognized SSL message, plaintext connection?
++	at java.base/sun.security.ssl.SSLEngineInputRecord.bytesInCompletePacket(SSLEngineInputRecord.java:145)
++	at java.base/sun.security.ssl.SSLEngineInputRecord.bytesInCompletePacket(SSLEngineInputRecord.java:64)
++	at java.base/sun.security.ssl.SSLEngineImpl.readRecord(SSLEngineImpl.java:612)
++	at java.base/sun.security.ssl.SSLEngineImpl.unwrap(SSLEngineImpl.java:506)
++	at java.base/sun.security.ssl.SSLEngineImpl.unwrap(SSLEngineImpl.java:482)
++	at java.base/javax.net.ssl.SSLEngine.unwrap(SSLEngine.java:679)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader.unwrapBuffer(SSLFlowDelegate.java:556)
++	at java.net.http/jdk.internal.net.http.common.SSLFlowDelegate$Reader.processData(SSLFlowDelegate.java:452)
++	... 7 more
+Index: .idea/httpClient/11-26/iteration_1 ▏#1/2026-11-26T103111721.200.json
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/iteration_1 ▏#1/2026-11-26T103111721.200.json b/.idea/httpClient/11-26/iteration_1 ▏#1/2026-11-26T103111721.200.json
+new file mode 100644
+--- /dev/null	(date 1796189997485)
++++ b/.idea/httpClient/11-26/iteration_1 ▏#1/2026-11-26T103111721.200.json	(date 1796189997485)
+@@ -0,0 +1,4 @@
++{
++  "role": "ADMIN",
++  "username": "admin"
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111257.req.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111257.req.http b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111257.req.http
+new file mode 100644
+--- /dev/null	(date 1796189997498)
++++ b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111257.req.http	(date 1796189997498)
+@@ -0,0 +1,12 @@
++### Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=
++POST http://localhost:4111/api/v1/accounts/deposit HTTP/1.1
++Accept: */*
++Accept-Encoding: deflate, gzip, x-gzip
++Content-Type: application/json
++User-Agent: IntelliJ HTTP Request/IntelliJ IDEA 2025.3
++Content-Length: 33
++
++{
++  "id": 1,
++  "balance": 100.5
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username-105804.res.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username-105804.res.http b/.idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username-105804.res.http
+new file mode 100644
+--- /dev/null	(date 1796189997496)
++++ b/.idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username-105804.res.http	(date 1796189997496)
+@@ -0,0 +1,26 @@
++### Negative test: Admin cant create user with blank username
++POST http://localhost:4111/api/v1/admin/users HTTP/1.1
++cache-control: no-cache, no-store, max-age=0, must-revalidate
++connection: close
++content-type: application/json
++date: Thu, 26 Nov 2026 05:58:04 GMT
++expires: 0
++pragma: no-cache
++transfer-encoding: chunked
++vary: Origin
++vary: Access-Control-Request-Method
++vary: Access-Control-Request-Headers
++x-content-type-options: nosniff
++x-frame-options: DENY
++x-xss-protection: 0
++
++{
++  "password": [
++    "Password must contain at least one digit, one lower case, one upper case, one special character, no spaces, and be at least 8 characters long"
++  ],
++  "username": [
++    "Username must contain only letters, digits, dashes, underscores, and dots",
++    "Username cannot be blank",
++    "Username must be between 3 and 15 characters"
++  ]
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/iteration_1 ▏#1-103111.res.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/iteration_1 ▏#1-103111.res.http b/.idea/httpClient/11-26/iteration_1 ▏#1-103111.res.http
+new file mode 100644
+--- /dev/null	(date 1796189997494)
++++ b/.idea/httpClient/11-26/iteration_1 ▏#1-103111.res.http	(date 1796189997494)
+@@ -0,0 +1,20 @@
++### iteration_1 ▏#1
++POST http://localhost:4111/api/v1/auth/login HTTP/1.1
++authorization: Basic YWRtaW46YWRtaW4=
++cache-control: no-cache, no-store, max-age=0, must-revalidate
++content-type: application/json
++date: Thu, 26 Nov 2026 05:31:11 GMT
++expires: 0
++pragma: no-cache
++transfer-encoding: chunked
++vary: Origin
++vary: Access-Control-Request-Method
++vary: Access-Control-Request-Headers
++x-content-type-options: nosniff
++x-frame-options: DENY
++x-xss-protection: 0
++
++{
++  "role": "ADMIN",
++  "username": "admin"
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username/2026-11-26T105804150.400.json
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username/2026-11-26T105804150.400.json b/.idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username/2026-11-26T105804150.400.json
+new file mode 100644
+--- /dev/null	(date 1796189997492)
++++ b/.idea/httpClient/11-26/Negative test%3A Admin cant create user with blank username/2026-11-26T105804150.400.json	(date 1796189997492)
+@@ -0,0 +1,10 @@
++{
++  "password": [
++    "Password must contain at least one digit, one lower case, one upper case, one special character, no spaces, and be at least 8 characters long"
++  ],
++  "username": [
++    "Username must contain only letters, digits, dashes, underscores, and dots",
++    "Username cannot be blank",
++    "Username must be between 3 and 15 characters"
++  ]
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111257.error.log
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111257.error.log b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111257.error.log
+new file mode 100644
+--- /dev/null	(date 1796189997506)
++++ b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111257.error.log	(date 1796189997506)
+@@ -0,0 +1,25 @@
++java.util.concurrent.CompletionException: java.net.ConnectException
++	at java.base/java.util.concurrent.CompletableFuture.encodeRelay(CompletableFuture.java:368)
++	at java.base/java.util.concurrent.CompletableFuture.completeRelay(CompletableFuture.java:377)
++	at java.base/java.util.concurrent.CompletableFuture$UniCompose.tryFire(CompletableFuture.java:1152)
++	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
++	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1773)
++	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
++	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
++	at java.base/java.lang.Thread.run(Thread.java:1583)
++Caused by: java.net.ConnectException
++	at java.net.http/jdk.internal.net.http.common.Utils.toConnectException(Utils.java:1066)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.connectAsync(PlainHttpConnection.java:227)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.checkRetryConnect(PlainHttpConnection.java:280)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.lambda$connectAsync$2(PlainHttpConnection.java:238)
++	at java.base/java.util.concurrent.CompletableFuture.uniHandle(CompletableFuture.java:934)
++	at java.base/java.util.concurrent.CompletableFuture$UniHandle.tryFire(CompletableFuture.java:911)
++	... 5 more
++Caused by: java.nio.channels.ClosedChannelException
++	at java.base/sun.nio.ch.SocketChannelImpl.ensureOpen(SocketChannelImpl.java:202)
++	at java.base/sun.nio.ch.SocketChannelImpl.beginConnect(SocketChannelImpl.java:786)
++	at java.base/sun.nio.ch.SocketChannelImpl.connect(SocketChannelImpl.java:874)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.lambda$connectAsync$1(PlainHttpConnection.java:210)
++	at java.base/java.security.AccessController.doPrivileged(AccessController.java:571)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.connectAsync(PlainHttpConnection.java:212)
++	... 9 more
+Index: .idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111322.req.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111322.req.http b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111322.req.http
+new file mode 100644
+--- /dev/null	(date 1796189997503)
++++ b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111322.req.http	(date 1796189997503)
+@@ -0,0 +1,12 @@
++### Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=
++POST http://localhost:4111/api/v1/accounts/deposit HTTP/1.1
++Accept: */*
++Accept-Encoding: deflate, gzip, x-gzip
++Content-Type: application/json
++User-Agent: IntelliJ HTTP Request/IntelliJ IDEA 2025.3
++Content-Length: 33
++
++{
++  "id": 1,
++  "balance": 100.5
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111322.error.log
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111322.error.log b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111322.error.log
+new file mode 100644
+--- /dev/null	(date 1796189997501)
++++ b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111322.error.log	(date 1796189997501)
+@@ -0,0 +1,25 @@
++java.util.concurrent.CompletionException: java.net.ConnectException
++	at java.base/java.util.concurrent.CompletableFuture.encodeRelay(CompletableFuture.java:368)
++	at java.base/java.util.concurrent.CompletableFuture.completeRelay(CompletableFuture.java:377)
++	at java.base/java.util.concurrent.CompletableFuture$UniCompose.tryFire(CompletableFuture.java:1152)
++	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
++	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1773)
++	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
++	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
++	at java.base/java.lang.Thread.run(Thread.java:1583)
++Caused by: java.net.ConnectException
++	at java.net.http/jdk.internal.net.http.common.Utils.toConnectException(Utils.java:1066)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.connectAsync(PlainHttpConnection.java:227)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.checkRetryConnect(PlainHttpConnection.java:280)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.lambda$connectAsync$2(PlainHttpConnection.java:238)
++	at java.base/java.util.concurrent.CompletableFuture.uniHandle(CompletableFuture.java:934)
++	at java.base/java.util.concurrent.CompletableFuture$UniHandle.tryFire(CompletableFuture.java:911)
++	... 5 more
++Caused by: java.nio.channels.ClosedChannelException
++	at java.base/sun.nio.ch.SocketChannelImpl.ensureOpen(SocketChannelImpl.java:202)
++	at java.base/sun.nio.ch.SocketChannelImpl.beginConnect(SocketChannelImpl.java:786)
++	at java.base/sun.nio.ch.SocketChannelImpl.connect(SocketChannelImpl.java:874)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.lambda$connectAsync$1(PlainHttpConnection.java:210)
++	at java.base/java.security.AccessController.doPrivileged(AccessController.java:571)
++	at java.net.http/jdk.internal.net.http.PlainHttpConnection.connectAsync(PlainHttpConnection.java:212)
++	... 9 more
+Index: src/test/java/iteartion_1/CreateUserTest.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/src/test/java/iteartion_1/CreateUserTest.java b/src/test/java/iteartion_1/CreateUserTest.java
+new file mode 100644
+--- /dev/null	(date 1796189997986)
++++ b/src/test/java/iteartion_1/CreateUserTest.java	(date 1796189997986)
+@@ -0,0 +1,55 @@
++package iteartion_1;
++
++import io.restassured.http.ContentType;
++import org.hamcrest.Matchers;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.params.ParameterizedTest;
++
++import static io.restassured.RestAssured.given;
++
++public class CreateUserTest {
++
++    @Test
++    public void adminCanCreateUserWithCorrectData() {
++        given()
++                .contentType(ContentType.JSON)
++                .accept(ContentType.JSON)
++                .header("authorization", "Basic YWRtaW46YWRtaW4=")
++                .body("""
++                 {
++                     "username": "kate2001",
++                     "password": "Kate2000#",
++                     "role": "USER"
++                 }
++                 """)
++                .post("http://localhost:4111/api/v1/admin/users")
++                .then()
++                .assertThat()
++                .statusCode(201)
++                .body("username", Matchers.equalTo("kate2001"))
++                .body("password", Matchers.not(Matchers.equalTo("Kate2000#")))
++                .body("ROLE", Matchers.equalTo("USER"))
++    }
++
++    @ParameterizedTest
++    public void adminCanNotCreateUserWithInvalidData() {
++        given()
++                .contentType(ContentType.JSON)
++                .accept(ContentType.JSON)
++                .header("authorization", "Basic YWRtaW46YWRtaW4=")
++                .body("""
++                 {
++                     "username": "kate2001",
++                     "password": "Kate2000#",
++                     "role": "USER"
++                 }
++                 """)
++                .post("http://localhost:4111/api/v1/admin/users")
++                .then()
++                .assertThat()
++                .statusCode(201)
++                .body("username", Matchers.equalTo("kate2001"))
++                .body("password", Matchers.not(Matchers.equalTo("Kate2000#")))
++                .body("ROLE", Matchers.equalTo("USER"))
++    }
++}
+Index: .idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111423.req.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111423.req.http b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111423.req.http
+new file mode 100644
+--- /dev/null	(date 1796189997500)
++++ b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111423.req.http	(date 1796189997500)
+@@ -0,0 +1,12 @@
++### Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=
++POST http://localhost:4111/api/v1/accounts/deposit HTTP/1.1
++Accept: */*
++Accept-Encoding: deflate, gzip, x-gzip
++Content-Type: application/json
++User-Agent: IntelliJ HTTP Request/IntelliJ IDEA 2025.3
++Content-Length: 33
++
++{
++  "id": 1,
++  "balance": 100.5
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111423.res.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111423.res.http b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111423.res.http
+new file mode 100644
+--- /dev/null	(date 1796189997512)
++++ b/.idea/httpClient/11-26/Get Auth token ### Admin Token%3A authorization%3A Basic YWRtaW46YWRtaW4=-111423.res.http	(date 1796189997512)
+@@ -0,0 +1,15 @@
++### Get Auth token ### Admin Token: authorization: Basic YWRtaW46YWRtaW4=
++POST http://localhost:4111/api/v1/accounts/deposit HTTP/1.1
++cache-control: no-cache, no-store, max-age=0, must-revalidate
++content-length: 0
++date: Thu, 26 Nov 2026 18:14:23 GMT
++expires: 0
++pragma: no-cache
++set-cookie: JSESSIONID=04B6CCC84A8265BF5776FBE8D420234F; Path=/; HttpOnly
++vary: Origin
++vary: Access-Control-Request-Method
++vary: Access-Control-Request-Headers
++x-content-type-options: nosniff
++x-frame-options: DENY
++x-xss-protection: 0
++
+Index: .idea/httpClient/11-26/User can't deposit sum %3C 0.00/2026-11-26T233315260.403.json
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/User can't deposit sum %3C 0.00/2026-11-26T233315260.403.json b/.idea/httpClient/11-26/User can't deposit sum %3C 0.00/2026-11-26T233315260.403.json
+new file mode 100644
+--- /dev/null	(date 1796189997510)
++++ b/.idea/httpClient/11-26/User can't deposit sum %3C 0.00/2026-11-26T233315260.403.json	(date 1796189997510)
+@@ -0,0 +1,6 @@
++{
++  "timestamp": "2026-11-26T18:33:15.255+00:00",
++  "status": 403,
++  "error": "Forbidden",
++  "path": "/api/v1/accounts/deposit"
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/User can't deposit sum %3C 0.00-113315.req.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/User can't deposit sum %3C 0.00-113315.req.http b/.idea/httpClient/11-26/User can't deposit sum %3C 0.00-113315.req.http
+new file mode 100644
+--- /dev/null	(date 1796189997508)
++++ b/.idea/httpClient/11-26/User can't deposit sum %3C 0.00-113315.req.http	(date 1796189997508)
+@@ -0,0 +1,14 @@
++### User can't deposit sum < 0.00
++POST http://localhost:4111/api/v1/accounts/deposit HTTP/1.1
++Accept: */*
++Accept-Encoding: deflate, gzip, x-gzip
++Authorization: Basic YWRtaW46YWRtaW4=
++Content-Type: application/json
++Cookie: JSESSIONID=04B6CCC84A8265BF5776FBE8D420234F
++User-Agent: IntelliJ HTTP Request/IntelliJ IDEA 2025.3
++Content-Length: 33
++
++{
++  "id": 1,
++  "balance": -0.01
++}
+\ No newline at end of file
+Index: .idea/httpClient/11-26/User can't deposit sum %3C 0.00-113315.res.http
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/httpClient/11-26/User can't deposit sum %3C 0.00-113315.res.http b/.idea/httpClient/11-26/User can't deposit sum %3C 0.00-113315.res.http
+new file mode 100644
+--- /dev/null	(date 1796189997514)
++++ b/.idea/httpClient/11-26/User can't deposit sum %3C 0.00-113315.res.http	(date 1796189997514)
+@@ -0,0 +1,21 @@
++### User can't deposit sum < 0.00
++POST http://localhost:4111/api/v1/accounts/deposit HTTP/1.1
++cache-control: no-cache, no-store, max-age=0, must-revalidate
++content-type: application/json
++date: Thu, 26 Nov 2026 18:33:15 GMT
++expires: 0
++pragma: no-cache
++transfer-encoding: chunked
++vary: Origin
++vary: Access-Control-Request-Method
++vary: Access-Control-Request-Headers
++x-content-type-options: nosniff
++x-frame-options: DENY
++x-xss-protection: 0
++
++{
++  "timestamp": "2026-11-26T18:33:15.255+00:00",
++  "status": 403,
++  "error": "Forbidden",
++  "path": "/api/v1/accounts/deposit"
++}
+\ No newline at end of file
+Index: pom.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd\">\n    <modelVersion>4.0.0</modelVersion>\n\n    <groupId>org.example</groupId>\n    <artifactId>no-bugs</artifactId>\n    <version>1.0-SNAPSHOT</version>\n\n    <properties>\n        <maven.compiler.source>21</maven.compiler.source>\n        <maven.compiler.target>21</maven.compiler.target>\n        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>\n    </properties>\n\n</project>
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/pom.xml b/pom.xml
+--- a/pom.xml	(revision 3ea70c5477d2ba3ac2b0e14115bdb83198ee1524)
++++ b/pom.xml	(date 1796189997443)
+@@ -12,6 +12,33 @@
+         <maven.compiler.source>21</maven.compiler.source>
+         <maven.compiler.target>21</maven.compiler.target>
+         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
++        <junit.version>5.11.4</junit.version>
+     </properties>
+ 
++    <dependencies>
++        <!-- Source: https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter-api -->
++        <dependency>
++            <groupId>org.junit.jupiter</groupId>
++            <artifactId>junit-jupiter-api</artifactId>
++            <version>${junit.version}</version>
++            <scope>test</scope>
++        </dependency>
++
++        <!-- Source: https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter -->
++        <dependency>
++            <groupId>org.junit.jupiter</groupId>
++            <artifactId>junit-jupiter</artifactId>
++            <version>${junit.version}</version>
++            <scope>test</scope>
++        </dependency>
++
++        <dependency>
++            <groupId>io.rest-assured</groupId>
++            <artifactId>rest-assured</artifactId>
++            <version>7.0.0</version>
++            <scope>test</scope>
++        </dependency>
++
++    </dependencies>
++
+ </project>
+\ No newline at end of file
