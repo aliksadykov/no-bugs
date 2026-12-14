@@ -1,11 +1,13 @@
 package specs;
 
+import generators.RandomData;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.filter.log.RequestLoggingFilter;
 import io.restassured.filter.log.ResponseLoggingFilter;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import models.LoginUserRequest;
+import requests.CreateAccountRequester;
 import requests.LoginUserRequester;
 
 import java.util.List;
@@ -30,10 +32,6 @@ public class RequestSpecs {
         return defaultRequestBuilder()
                 .addHeader("Authorization", "Basic YWRtaW46YWRtaW4=")
                 .build();
-    }
-
-    public static RequestSpecification userSpec() {
-        return defaultRequestBuilder().build();
     }
 
     public static RequestSpecification authAsUser(String username, String password) {
