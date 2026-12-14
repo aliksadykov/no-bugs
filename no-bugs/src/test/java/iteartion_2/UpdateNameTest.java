@@ -15,6 +15,7 @@ import static io.restassured.RestAssured.given;
 
 public class UpdateNameTest {
     static String userAuthHeader;
+    static String initialName;
 
     @BeforeAll
     public static void setupRestAssured() {
@@ -32,7 +33,7 @@ public class UpdateNameTest {
                 .header("Authorization", "Basic YWRtaW46YWRtaW4=")
                 .body("""
                         {
-                          "username": "kate2045",
+                          "username": "kate2055",
                           "password": "Kate2011#",
                           "role": "USER"
                         }
@@ -47,7 +48,7 @@ public class UpdateNameTest {
                 .accept(ContentType.JSON)
                 .body("""
                         {
-                          "username": "kate2045",
+                          "username": "kate2055",
                           "password": "Kate2011#"
                         }
                         """)
@@ -82,12 +83,29 @@ public class UpdateNameTest {
                 .statusCode(200)
                 .body("customer.name", Matchers.equalTo(name))
                 .body("message", Matchers.equalTo("Profile updated successfully"));
+        given()
+                .header("Authorization", userAuthHeader)
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .statusCode(200)
+                .body("name", Matchers.equalTo(name));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"John-One Doe", "John Doe-First", "1 Doe", "1lex Doe", "John 2", "John 2Doe", "1 2",
             "@lex Doe", "John_One", "John.One" })
     public void userCantUpdateNameWithStringContainsNotLetters(String name) {
+        initialName = given()
+                .header("Authorization", userAuthHeader)
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .assertThat()
+                .statusCode(200)
+                .extract()
+                .path("name");
+
         String requestBody = String.format(
                 """
                         {
@@ -105,12 +123,30 @@ public class UpdateNameTest {
                 .assertThat()
                 .statusCode(400)
                 .body(Matchers.equalTo("Name must contain two words with letters only"));
+        given()
+                .header("Authorization", userAuthHeader)
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .statusCode(200)
+                .body("name", Matchers.equalTo(initialName));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {" John Doe", "John Doe ", " John Doe ", " ", "   ", " Joh", "Doe ", "1 2",
             "@lex Doe", })
     public void userCantUpdateNameWithStringContainSpaceNotBetweenWords(String name) {
+
+        initialName = given()
+                .header("Authorization", userAuthHeader)
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .assertThat()
+                .statusCode(200)
+                .extract()
+                .path("name");
+
         String requestBody = String.format(
                 """
                         {
@@ -128,5 +164,11 @@ public class UpdateNameTest {
                 .assertThat()
                 .statusCode(400)
                 .body(Matchers.equalTo("Name must contain two words with letters only"));
+        given()
+                .header("Authorization", userAuthHeader)
+                .get("http://localhost:4111/api/v1/customer/profile")
+                .then()
+                .statusCode(200)
+                .body("name", Matchers.equalTo(initialName));
     }
 }

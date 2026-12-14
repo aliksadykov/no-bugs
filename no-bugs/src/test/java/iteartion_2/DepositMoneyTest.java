@@ -18,6 +18,7 @@ import static io.restassured.RestAssured.given;
 public class DepositMoneyTest {
     static String userAuthHeader;
     static int accountID;
+    static float initialBalance;
 
     @BeforeAll
     public static void setupRestAssured() {
@@ -35,7 +36,7 @@ public class DepositMoneyTest {
                 .header("Authorization", "Basic YWRtaW46YWRtaW4=")
                 .body("""
                         {
-                          "username": "kate2026",
+                          "username": "kate2041",
                           "password": "Kate2011#",
                           "role": "USER"
                         }
@@ -50,7 +51,7 @@ public class DepositMoneyTest {
                 .accept(ContentType.JSON)
                 .body("""
                         {
-                          "username": "kate2026",
+                          "username": "kate2041",
                           "password": "Kate2011#"
                         }
                         """)
@@ -75,11 +76,22 @@ public class DepositMoneyTest {
                 .statusCode(201)
                 .extract()
                 .path("id");
+
+        initialBalance = given()
+                .header("Authorization", userAuthHeader)
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(200)
+                .extract()
+                .path("find { it.id == " + accountID + " }.balance");
     }
 
     @ParameterizedTest
-    @ValueSource(doubles = {0.01, 4999.99, 5000.00})
-    public void userCanDepositMoneyOnHisOwnAccount(double balance) {
+    @ValueSource(floats = {0.01f, 4999.99f, 5000.00f})
+    public void userCanDepositMoneyOnHisOwnAccount(float balance) {
         String requestBody = String.format(
                 """
                         {
@@ -99,9 +111,16 @@ public class DepositMoneyTest {
                 .assertThat()
                 .statusCode(200)
                 .body("id", Matchers.equalTo(accountID))
-                .body("balance", Matchers.equalTo((float) balance))
+                .body("balance", Matchers.equalTo(balance))
                 .body("transactions.amount",
-                        Matchers.hasItem((float) balance));
+                        Matchers.hasItem(balance));
+        given()
+                .header("Authorization", userAuthHeader)
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .statusCode(200)
+                .body("find { it.id == " + accountID + " }.balance",
+                        Matchers.equalTo(initialBalance + balance));
     }
 
     @Test
@@ -120,11 +139,19 @@ public class DepositMoneyTest {
                 .then()
                 .assertThat()
                 .statusCode(401);
+        // проверка баланса через гет
+        given()
+                .header("Authorization", userAuthHeader)
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .statusCode(200)
+                .body("find { it.id == " + accountID + " }.balance",
+                        Matchers.equalTo(initialBalance));
     }
 
     @ParameterizedTest
-    @ValueSource(doubles = {0.0, -0.01})
-    public void userCantDepositSumLessThan001(double balance) {
+    @ValueSource(floats = {0.00f, -0.01f})
+    public void userCantDepositSumLessThan001(float balance) {
         String requestBody = String.format(
                 """
                         {
@@ -143,6 +170,14 @@ public class DepositMoneyTest {
                 .assertThat()
                 .statusCode(400)
                 .body(Matchers.equalTo("Deposit amount must be at least 0.01"));
+
+        given()
+                .header("Authorization", userAuthHeader)
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .statusCode(200)
+                .body("find { it.id == " + accountID + " }.balance",
+                        Matchers.equalTo(initialBalance));
     }
 
     @Test
@@ -165,6 +200,14 @@ public class DepositMoneyTest {
                 .assertThat()
                 .statusCode(400)
                 .body(Matchers.equalTo("Deposit amount cannot exceed 5000"));
+
+        given()
+                .header("Authorization", userAuthHeader)
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .statusCode(200)
+                .body("find { it.id == " + accountID + " }.balance",
+                        Matchers.equalTo(initialBalance));
     }
 
     @Test
@@ -185,5 +228,13 @@ public class DepositMoneyTest {
                 .assertThat()
                 .statusCode(403)
                 .body(Matchers.equalTo("Unauthorized access to account"));
+
+        given()
+                .header("Authorization", userAuthHeader)
+                .get("http://localhost:4111/api/v1/customer/accounts")
+                .then()
+                .assertThat()
+                .statusCode(200)
+                .body("id", Matchers.not(Matchers.hasItem(999999)));
     }
 }
