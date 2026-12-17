@@ -1,373 +1,286 @@
 package iteartion_2;
 
-import io.restassured.RestAssured;
-import io.restassured.filter.log.RequestLoggingFilter;
-import io.restassured.filter.log.ResponseLoggingFilter;
-import io.restassured.http.ContentType;
-import org.hamcrest.Matchers;
-import org.junit.jupiter.api.BeforeAll;
+import testdata.RandomData;
+import io.restassured.specification.RequestSpecification;
+import models.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import requests.*;
+import specs.RequestSpecs;
+import specs.ResponseSpecs;
 
 import java.util.List;
 
-import static io.restassured.RestAssured.given;
+import static testdata.TestData.*;
 
-public class TransferMoneyTest {
-    static String userAuthHeader;
-    static int senderAccountId;
-    static int receiverAccountId;
+public class TransferMoneyTest extends BaseTest {
+    private RequestSpecification userSpec;
+    private int senderAccountId;
+    private int receiverAccountId;
+    private float currentBalance;
 
-    public static void depositMoney(int balance) {
-        String requestBody = String.format(
-                """
-                        {
-                          "id": %s,
-                          "balance": %s
-                        }
-                        """, senderAccountId, balance);
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/deposit")
-                .then()
-                .assertThat()
-                .statusCode(200);
-    }
+    public void depositMoneyAndSaveBalance(float balance) {
+        DepositMoneyRequest depositMoneyRequest = DepositMoneyRequest.builder()
+                .id(senderAccountId)
+                .balance(balance)
+                .build();
 
-    @BeforeAll
-    public static void setupRestAssured() {
-        RestAssured.filters(
-                List.of(new RequestLoggingFilter(),
-                        new ResponseLoggingFilter()));
-    }
-
-    @BeforeAll
-    public static void setupUser() {
-        // создание пользователя
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic YWRtaW46YWRtaW4=")
-                .body("""
-                        {
-                          "username": "kate2030",
-                          "password": "Kate2011#",
-                          "role": "USER"
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/admin/users")
-                .then()
-                .assertThat()
-                .statusCode(201);
-        // получаем токен юзера
-        userAuthHeader = given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body("""
-                        {
-                          "username": "kate2030",
-                          "password": "Kate2011#"
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/auth/login")
-                .then()
-                .assertThat()
-                .statusCode(200)
+        new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(depositMoneyRequest);
+        currentBalance = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
                 .extract()
-                .header("Authorization");
+                .path("find { it.id == " + senderAccountId + " }.balance");
     }
 
     @BeforeEach
     public void setupAccount() {
-        // создаем счет отправки
-        senderAccountId = given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .post("http://localhost:4111/api/v1/accounts")
-                .then()
-                .assertThat()
-                .statusCode(201)
+        CreateUserRequest userRequest = CreateUserRequest.builder()
+                .username(RandomData.getUserName())
+                .password(RandomData.getUserPassword())
+                .role(UserRole.USER.toString())
+                .build();
+
+        // создание пользователя
+        new AdminCreateUserRequester(
+                RequestSpecs.adminSpec(),
+                ResponseSpecs.entityWasCreated())
+                .post(userRequest);
+
+        userSpec = RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword());
+        // создание первого счета
+        senderAccountId = new CreateAccountRequester(userSpec, ResponseSpecs.entityWasCreated())
+                .post(null)
                 .extract()
                 .path("id");
-        // создаем счет получения
-        receiverAccountId = given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .post("http://localhost:4111/api/v1/accounts")
-                .then()
-                .assertThat()
-                .statusCode(201)
+        // создание второго счета
+        receiverAccountId = new CreateAccountRequester(userSpec, ResponseSpecs.entityWasCreated())
+                .post(null)
                 .extract()
                 .path("id");
     }
 
     @ParameterizedTest
-    @ValueSource(doubles = {0.01, 10000.00})
-    public void userCanTransferMoneyOnHisOwnAccountWithValidSum(double amount) {
-        String requestBody = String.format(
-                """
-                        {
-                          "senderAccountId": %s,
-                          "receiverAccountId": %s,
-                          "amount": %s
-                        }
-                        """, senderAccountId, receiverAccountId, amount);
+    @ValueSource(floats = {VALID_MIN_SUM, MAX_TRANSFER_SUM})
+    // успешный перевод денег суммы от 0.01 до 10 000.00
+    public void userCanTransferMoneyOnHisOwnAccountWithValidSum(float amount) {
+        TransferMoneyRequest transferMoneyRequest = TransferMoneyRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(receiverAccountId)
+                .amount(amount)
+                .build();
         // пополняем счет
-        depositMoney(5000);
-        depositMoney(5000);
-        depositMoney(5000);
+        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
+        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
+        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
 
-        // перевод денег суммы от 0.01 до 10 000.00
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/transfer")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .body("message", Matchers.equalTo("Transfer successful"))
-                .body("senderAccountId", Matchers.equalTo(senderAccountId))
-                .body("receiverAccountId", Matchers.equalTo(receiverAccountId));
+        TransferMoneyResponse transferMoneyResponse = new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(transferMoneyRequest)
+                .extract()
+                .as(TransferMoneyResponse.class);
+
+        softly.assertThat(transferMoneyRequest.getSenderAccountId()).isEqualTo(transferMoneyResponse.getSenderAccountId());
+        softly.assertThat(transferMoneyRequest.getReceiverAccountId()).isEqualTo(transferMoneyResponse.getReceiverAccountId());
+        softly.assertThat(transferMoneyResponse.getMessage()).isEqualTo(TRANSFER_SUCCESSFUL_MESSAGE);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+                .isEqualTo(currentBalance - amount);
     }
 
     @Test
+    // успешный перевод на чужой счет
     public void userCanTransferMoneyToSomeoneAccountWithValidSum() {
         // создание второго пользователя
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic YWRtaW46YWRtaW4=")
-                .body("""
-                        {
-                          "username": "jane2001",
-                          "password": "Jane2011#",
-                          "role": "USER"
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/admin/users")
-                .then()
-                .assertThat()
-                .statusCode(201);
-        // получаем токен второго юзера
-        String user2AuthHeader = given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body("""
-                        {
-                          "username": "jane2001",
-                          "password": "Jane2011#"
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/auth/login")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .extract()
-                .header("Authorization");
-        // создаем счет для отправки у второго юзера
-        int receiverAccountId2 = given()
-                .header("Authorization", user2AuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .post("http://localhost:4111/api/v1/accounts")
-                .then()
-                .assertThat()
-                .statusCode(201)
+        CreateUserRequest userRequestForSecondUser = CreateUserRequest.builder()
+                .username(RandomData.getUserName())
+                .password(RandomData.getUserPassword())
+                .role(UserRole.USER.toString())
+                .build();
+
+        new AdminCreateUserRequester(
+                RequestSpecs.adminSpec(),
+                ResponseSpecs.entityWasCreated())
+                .post(userRequestForSecondUser);
+
+        RequestSpecification userSpecForSecondUser =
+                RequestSpecs.authAsUser(userRequestForSecondUser.getUsername(), userRequestForSecondUser.getPassword());
+        // создание счета второго пользователя
+        int secondUserAccountId = new CreateAccountRequester(userSpecForSecondUser, ResponseSpecs.entityWasCreated())
+                .post(null)
                 .extract()
                 .path("id");
 
-        String requestBody = String.format(
-                """
-                        {
-                          "senderAccountId": %s,
-                          "receiverAccountId": %s,
-                          "amount": 9999.99
-                        }
-                        """, senderAccountId, receiverAccountId2);
-        // пополняем счет
-        depositMoney(5000);
-        depositMoney(5000);
+        TransferMoneyRequest transferMoneyRequest = TransferMoneyRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(secondUserAccountId)
+                .amount(VALID_MIN_SUM)
+                .build();
+        // пополняем счет и сохраняем баланс
+        depositMoneyAndSaveBalance(DEFAULT_SUM);
 
-        // перевод на чужой счет 9999.99
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/transfer")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .body("message", Matchers.equalTo("Transfer successful"))
-                .body("senderAccountId", Matchers.equalTo(senderAccountId))
-                .body("receiverAccountId", Matchers.equalTo(receiverAccountId2));
+        TransferMoneyResponse transferMoneyResponse = new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(transferMoneyRequest)
+                .extract()
+                .as(TransferMoneyResponse.class);
+
+        softly.assertThat(transferMoneyRequest.getSenderAccountId()).isEqualTo(transferMoneyResponse.getSenderAccountId());
+        softly.assertThat(transferMoneyRequest.getReceiverAccountId()).isEqualTo(transferMoneyResponse.getReceiverAccountId());
+        softly.assertThat(transferMoneyResponse.getMessage()).isEqualTo(TRANSFER_SUCCESSFUL_MESSAGE);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+                .isEqualTo(currentBalance - VALID_MIN_SUM);
     }
 
     @ParameterizedTest
-    @ValueSource(doubles = {0, -0.01})
+    @ValueSource(floats = {ZERO_SUM, NEGATIVE_SUM})
     // перевод суммы меньше минимальной 0.01, ноль и отрицательное число
-    public void userCantTransferMoneyBelowMinSum(double amount) {
-        String requestBody = String.format(
-                """
-                        {
-                          "senderAccountId": %s,
-                          "receiverAccountId": %s,
-                          "amount": %s
-                        }
-                        """, senderAccountId, receiverAccountId, amount);
-        // пополняем счет
-        depositMoney(100);
+    public void userCantTransferMoneyBelowMinSum(float amount) {
+        TransferMoneyRequest transferMoneyRequest = TransferMoneyRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(receiverAccountId)
+                .amount(amount)
+                .build();
+        // пополняем счет и сохраняем баланс
+        depositMoneyAndSaveBalance(DEFAULT_SUM);
 
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/transfer")
-                .then()
-                .assertThat()
-                .statusCode(400)
-                .body(Matchers.equalTo("Transfer amount must be at least 0.01"));
+        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(TRANSFER_LESS_MIN_SUM_ERROR))
+                .post(transferMoneyRequest);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+                .isEqualTo(currentBalance);
     }
 
     @Test
     // перевод суммы больше максимально допустимой, 10 000.01
     public void userCantTransferMoneyAboveMaxSum() {
-        String requestBody = String.format(
-                """
-                        {
-                          "senderAccountId": %s,
-                          "receiverAccountId": %s,
-                          "amount": 10000.01
-                        }
-                        """, senderAccountId, receiverAccountId);
-        // пополняем счет
-        depositMoney(5000);
-        depositMoney(5000);
-        depositMoney(5000);
+        TransferMoneyRequest transferMoneyRequest = TransferMoneyRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(receiverAccountId)
+                .amount(MAX_TRANSFER_SUM + 0.01f)
+                .build();
+        // пополняем счет и сохраняем баланс
+        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
+        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
+        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
 
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/transfer")
-                .then()
-                .assertThat()
-                .statusCode(400)
-                .body(Matchers.equalTo("Transfer amount cannot exceed 10000"));
+        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(TRANSFER_EXCEED_MAX_SUM_ERROR))
+                .post(transferMoneyRequest);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+                .isEqualTo(currentBalance);
     }
 
     @Test
     // перевод суммы больше чем на балансе
     public void userCantTransferSumMoreThanOnHisBalance() {
-        String requestBody = String.format(
-                """
-                        {
-                          "senderAccountId": %s,
-                          "receiverAccountId": %s,
-                          "amount": 100.01
-                        }
-                        """, senderAccountId, receiverAccountId);
-        // пополняем счет
-        depositMoney(100);
+        TransferMoneyRequest transferMoneyRequest = TransferMoneyRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(receiverAccountId)
+                .amount(DEFAULT_SUM + 0.01f)
+                .build();
+        // пополняем счет и сохраняем баланс
+        depositMoneyAndSaveBalance(DEFAULT_SUM);
 
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/transfer")
-                .then()
-                .assertThat()
-                .statusCode(400)
-                .body(Matchers.equalTo("Invalid transfer: insufficient funds or invalid accounts"));
+        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(TRANSFER_INVALID_ERROR))
+                .post(transferMoneyRequest);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+                .isEqualTo(currentBalance);
     }
 
     @Test
     // перевод на тот же счет
     public void userCanTransferToSameAccount() {
-        String requestBody = String.format(
-                """
-                        {
-                          "senderAccountId": %s,
-                          "receiverAccountId": %s,
-                          "amount": 10.0
-                        }
-                        """, senderAccountId, senderAccountId);
-        // пополняем счет
-        depositMoney(20);
+        TransferMoneyRequest transferMoneyRequest = TransferMoneyRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(senderAccountId)
+                .amount(DEFAULT_SUM)
+                .build();
+        // пополняем счет и сохраняем баланс
+        depositMoneyAndSaveBalance(DEFAULT_SUM);
 
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/transfer")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .body("message", Matchers.equalTo("Transfer successful"));
+        TransferMoneyResponse transferMoneyResponse = new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(transferMoneyRequest)
+                .extract()
+                .as(TransferMoneyResponse.class);
+
+        softly.assertThat(transferMoneyRequest.getSenderAccountId()).isEqualTo(transferMoneyResponse.getSenderAccountId());
+        softly.assertThat(transferMoneyRequest.getReceiverAccountId()).isEqualTo(transferMoneyResponse.getReceiverAccountId());
+        softly.assertThat(transferMoneyResponse.getMessage()).isEqualTo(TRANSFER_SUCCESSFUL_MESSAGE);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+                .isEqualTo(currentBalance);
     }
 
     @Test
     // перевод на несуществующий счет
     public void userCantTransferToNonExistingAccount() {
-        String requestBody = String.format(
-                """
-                        {
-                          "senderAccountId": %s,
-                          "receiverAccountId": 99999999999,
-                          "amount": 10
-                        }
-                        """, senderAccountId);
+        TransferMoneyRequest transferMoneyRequest = TransferMoneyRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(NON_EXISTING_ACCOUNT)
+                .amount(DEFAULT_SUM)
+                .build();
         // пополняем счет
-        depositMoney(20);
+        depositMoneyAndSaveBalance(DEFAULT_SUM - 1);
 
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/transfer")
-                .then()
-                .assertThat()
-                .statusCode(400)
-                .body(Matchers.equalTo("Invalid transfer: insufficient funds or invalid accounts"));
+        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(TRANSFER_INVALID_ERROR))
+                .post(transferMoneyRequest);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+                .isEqualTo(currentBalance);
     }
 
     @Test
     // перевод с не своего счета
     public void userCantTransferMoneyFromNotHisAccount() {
-        String requestBody = String.format(
-                """
-                        {
-                          "senderAccountId": 999999999,
-                          "receiverAccountId": %s,
-                          "amount": 10
-                        }
-                        """, receiverAccountId);
-        // пополняем счет
-        depositMoney(100);
+        TransferMoneyRequest transferMoneyRequest = TransferMoneyRequest.builder()
+                .senderAccountId(NON_EXISTING_ACCOUNT)
+                .receiverAccountId(senderAccountId)
+                .amount(VALID_MIN_SUM)
+                .build();
+        depositMoneyAndSaveBalance(DEFAULT_SUM);
 
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/transfer")
-                .then()
-                .assertThat()
-                .statusCode(403)
-                .body(Matchers.equalTo("Unauthorized access to account"));
+        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnForbidden(UNAUTHORIZED_ACCESS_ERROR))
+                .post(transferMoneyRequest);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((List<Integer>) accountResponse.path("id"))
+                .doesNotContain(NON_EXISTING_ACCOUNT);
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+                .isEqualTo(currentBalance);
     }
 }

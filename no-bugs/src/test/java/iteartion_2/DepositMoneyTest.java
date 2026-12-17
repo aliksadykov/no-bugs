@@ -1,6 +1,6 @@
 package iteartion_2;
 
-import generators.RandomData;
+import testdata.RandomData;
 import io.restassured.specification.RequestSpecification;
 import iteartion_1.BaseTest;
 import models.*;
@@ -13,14 +13,20 @@ import org.junit.jupiter.params.provider.ValueSource;
 import requests.AdminCreateUserRequester;
 import requests.CreateAccountRequester;
 import requests.DepositMoneyRequester;
+import requests.GetAccountsRequester;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
+import testdata.TestData;
 
+import java.util.List;
 import java.util.stream.Stream;
 
+import static testdata.TestData.NON_EXISTING_ACCOUNT;
+
 public class DepositMoneyTest extends BaseTest {
-    static int id;
+    private int id;
     private RequestSpecification userSpec;
+    private float initialBalance;
 
     @BeforeEach
     public void setupAccount() {
@@ -42,6 +48,11 @@ public class DepositMoneyTest extends BaseTest {
                 .post(null)
                 .extract()
                 .path("id");
+
+        initialBalance = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract()
+                .path("find { it.id == " + id + " }.balance");
     }
 
     @ParameterizedTest
@@ -58,7 +69,14 @@ public class DepositMoneyTest extends BaseTest {
                 .as(DepositMoneyResponse.class);
 
         softly.assertThat(depositMoneyRequest.getId()).isEqualTo(depositMoneyResponse.getId());
-        softly.assertThat(depositMoneyRequest.getBalance()).isEqualTo(depositMoneyResponse.getBalance());
+        softly.assertThat(depositMoneyResponse.getBalance()).isEqualTo(initialBalance + balance);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
+                .isEqualTo(initialBalance + balance);
     }
 
     public static Stream<Arguments> userInvalidDepositData() {
@@ -80,18 +98,37 @@ public class DepositMoneyTest extends BaseTest {
         // пополнение счета на не валидную сумму больше 5000.00 и меньше 0.01
         new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(errorBody))
                 .post(depositMoneyRequest);
+
+        var accountResponse = new GetAccountsRequester(
+                userSpec,
+                ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
+                .isEqualTo(initialBalance);
     }
 
     @Test
     public void userCantDepositToNonExistingAccount() {
         // пополнение не существующего счета
             DepositMoneyRequest depositMoneyRequest = DepositMoneyRequest.builder()
-                    .id(9999999)
-                    .balance(TestData.MAX_DEPOSIT_SUM)
+                    .id(NON_EXISTING_ACCOUNT)
+                    .balance(TestData.DEFAULT_SUM)
                     .build();
 
             new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnForbidden(TestData.UNAUTHORIZED_ACCESS_ERROR))
                     .post(depositMoneyRequest);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(null)
+                .extract();
+
+        softly.assertThat((List<Integer>) accountResponse.path("id"))
+                .doesNotContain(NON_EXISTING_ACCOUNT);
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
+                .isEqualTo(initialBalance);
 
     }
 }
