@@ -1,0 +1,13 @@
+### DEPOSIT. Authoirized user can deposit money on his own account. Min sum 0.01
+POST http://localhost:4111/api/v1/accounts/deposit HTTP/1.1
+Accept: */*
+Accept-Encoding: deflate, gzip, x-gzip
+Authorization: Basic YWRtaW46YWRtaW4=
+Content-Type: application/json
+User-Agent: IntelliJ HTTP Request/IntelliJ IDEA 2025.3
+Content-Length: 32
+
+{
+  "id": 1,
+  "balance": 0.01
+}
