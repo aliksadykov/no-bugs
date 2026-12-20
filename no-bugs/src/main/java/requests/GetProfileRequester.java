@@ -15,7 +15,6 @@ public class GetProfileRequester extends Request {
     @Override
     public ValidatableResponse post(BaseModel model) {RequestSpecification request = given()
             .spec(requestSpecification);
-
         if (model != null) {
             request.body(model);
         }
