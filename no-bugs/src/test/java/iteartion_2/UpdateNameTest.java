@@ -58,7 +58,7 @@ public class UpdateNameTest extends BaseTest {
         softly.assertThat(updateNameResponse.getMessage()).isEqualTo(UPDATE_NAME_SUCCESSFUL_MESSAGE);
 
         var profileResponse = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((String) profileResponse.path("name")).isEqualTo(name);
@@ -75,7 +75,7 @@ public class UpdateNameTest extends BaseTest {
                 .build();
 
         initialName = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract()
                 .path("name");
 
@@ -83,7 +83,7 @@ public class UpdateNameTest extends BaseTest {
                 .post(updateNameRequest);
 
         var profileResponse = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((String) profileResponse.path("name")).isEqualTo(initialName);
@@ -99,7 +99,7 @@ public class UpdateNameTest extends BaseTest {
             .build();
 
         initialName = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract()
                 .path("name");
 
@@ -107,7 +107,7 @@ public class UpdateNameTest extends BaseTest {
                 .post(updateNameRequest);
 
         var profileResponse = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((String) profileResponse.path("name")).isEqualTo(initialName);

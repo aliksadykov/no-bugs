@@ -30,7 +30,7 @@ public class TransferMoneyTest extends BaseTest {
         new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
                 .post(depositMoneyRequest);
         currentBalance = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract()
                 .path("find { it.id == " + senderAccountId + " }.balance");
     }
@@ -52,12 +52,12 @@ public class TransferMoneyTest extends BaseTest {
         userSpec = RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword());
         // создание первого счета
         senderAccountId = new CreateAccountRequester(userSpec, ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .path("id");
         // создание второго счета
         receiverAccountId = new CreateAccountRequester(userSpec, ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .path("id");
     }
@@ -86,7 +86,7 @@ public class TransferMoneyTest extends BaseTest {
         softly.assertThat(transferMoneyResponse.getMessage()).isEqualTo(TRANSFER_SUCCESSFUL_MESSAGE);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
@@ -112,7 +112,7 @@ public class TransferMoneyTest extends BaseTest {
                 RequestSpecs.authAsUser(userRequestForSecondUser.getUsername(), userRequestForSecondUser.getPassword());
         // создание счета второго пользователя
         int secondUserAccountId = new CreateAccountRequester(userSpecForSecondUser, ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .path("id");
 
@@ -134,7 +134,7 @@ public class TransferMoneyTest extends BaseTest {
         softly.assertThat(transferMoneyResponse.getMessage()).isEqualTo(TRANSFER_SUCCESSFUL_MESSAGE);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
@@ -157,7 +157,7 @@ public class TransferMoneyTest extends BaseTest {
                 .post(transferMoneyRequest);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
@@ -181,7 +181,7 @@ public class TransferMoneyTest extends BaseTest {
                 .post(transferMoneyRequest);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
@@ -203,7 +203,7 @@ public class TransferMoneyTest extends BaseTest {
                 .post(transferMoneyRequest);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
@@ -231,7 +231,7 @@ public class TransferMoneyTest extends BaseTest {
         softly.assertThat(transferMoneyResponse.getMessage()).isEqualTo(TRANSFER_SUCCESSFUL_MESSAGE);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
@@ -253,7 +253,7 @@ public class TransferMoneyTest extends BaseTest {
                 .post(transferMoneyRequest);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
@@ -274,7 +274,7 @@ public class TransferMoneyTest extends BaseTest {
                 .post(transferMoneyRequest);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((List<Integer>) accountResponse.path("id"))

@@ -15,8 +15,14 @@ public class CreateAccountRequester extends Request {
 
     @Override
     public ValidatableResponse post(BaseModel model) {
-        return given()
-                .spec(requestSpecification)
+        RequestSpecification request = given()
+                .spec(requestSpecification);
+
+        if (model != null) {
+            request.body(model);
+        }
+
+        return request
                 .post("/api/v1/accounts")
                 .then()
                 .assertThat()

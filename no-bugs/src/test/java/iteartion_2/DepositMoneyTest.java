@@ -45,12 +45,12 @@ public class DepositMoneyTest extends BaseTest {
         userSpec = RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword());
         // создание счета
         id = new CreateAccountRequester(userSpec, ResponseSpecs.entityWasCreated())
-                .post(null)
+                .post()
                 .extract()
                 .path("id");
 
         initialBalance = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract()
                 .path("find { it.id == " + id + " }.balance");
     }
@@ -72,7 +72,7 @@ public class DepositMoneyTest extends BaseTest {
         softly.assertThat(depositMoneyResponse.getBalance()).isEqualTo(initialBalance + balance);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
@@ -102,7 +102,7 @@ public class DepositMoneyTest extends BaseTest {
         var accountResponse = new GetAccountsRequester(
                 userSpec,
                 ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
@@ -121,7 +121,7 @@ public class DepositMoneyTest extends BaseTest {
                     .post(depositMoneyRequest);
 
         var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(null)
+                .post()
                 .extract();
 
         softly.assertThat((List<Integer>) accountResponse.path("id"))

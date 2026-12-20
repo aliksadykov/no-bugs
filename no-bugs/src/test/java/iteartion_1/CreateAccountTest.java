@@ -27,6 +27,6 @@ public class CreateAccountTest extends BaseTest {
 
         new CreateAccountRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null);
+                .post();
     }
 }

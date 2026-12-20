@@ -14,9 +14,14 @@ public class GetAccountsRequester extends Request {
     }
 
     @Override
-    public ValidatableResponse post(BaseModel model) {
-        return given()
-                .spec(requestSpecification)
+    public ValidatableResponse post(BaseModel model) {RequestSpecification request = given()
+            .spec(requestSpecification);
+
+        if (model != null) {
+            request.body(model);
+        }
+
+        return request
                 .get("/api/v1/customer/accounts")
                 .then()
                 .assertThat()

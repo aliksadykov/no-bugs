@@ -17,5 +17,9 @@ public abstract class Request<T extends BaseModel> {
     protected Request() {
     }
 
+    public ValidatableResponse post() {
+        return post(null);
+    }
+
     public abstract ValidatableResponse post(T model);
 }
