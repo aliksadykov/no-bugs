@@ -32,10 +32,6 @@ public class RequestSpecs {
                 .build();
     }
 
-    public static RequestSpecification userSpec() {
-        return defaultRequestBuilder().build();
-    }
-
     public static RequestSpecification authAsUser(String username, String password) {
         String userAuthHeader = new LoginUserRequester(RequestSpecs.unauthSpec(),
                 ResponseSpecs.requestReturnsOK())

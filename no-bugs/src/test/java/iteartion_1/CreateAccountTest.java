@@ -1,6 +1,6 @@
 package iteartion_1;
 
-import generators.RandomData;
+import testdata.RandomData;
 import models.CreateUserRequest;
 import models.UserRole;
 import org.junit.jupiter.api.Test;
@@ -27,6 +27,6 @@ public class CreateAccountTest extends BaseTest {
 
         new CreateAccountRequester(RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword()),
                 ResponseSpecs.entityWasCreated())
-                .post(null);
+                .post();
     }
 }

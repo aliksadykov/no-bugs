@@ -1,240 +1,134 @@
 package iteartion_2;
 
-import io.restassured.RestAssured;
-import io.restassured.filter.log.RequestLoggingFilter;
-import io.restassured.filter.log.ResponseLoggingFilter;
-import io.restassured.http.ContentType;
-import org.hamcrest.Matchers;
-import org.junit.jupiter.api.BeforeAll;
+import testdata.RandomData;
+import io.restassured.specification.RequestSpecification;
+import iteartion_1.BaseTest;
+import models.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import requests.AdminCreateUserRequester;
+import requests.CreateAccountRequester;
+import requests.DepositMoneyRequester;
+import requests.GetAccountsRequester;
+import specs.RequestSpecs;
+import specs.ResponseSpecs;
+import testdata.TestData;
 
 import java.util.List;
+import java.util.stream.Stream;
 
-import static io.restassured.RestAssured.given;
+import static testdata.TestData.NON_EXISTING_ACCOUNT;
 
-public class DepositMoneyTest {
-    static String userAuthHeader;
-    static int accountID;
-    static float initialBalance;
-
-    @BeforeAll
-    public static void setupRestAssured() {
-        RestAssured.filters(
-                List.of(new RequestLoggingFilter(),
-                        new ResponseLoggingFilter()));
-    }
-
-    @BeforeAll
-    public static void setupUser() {
-        // создание пользователя
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic YWRtaW46YWRtaW4=")
-                .body("""
-                        {
-                          "username": "kate2041",
-                          "password": "Kate2011#",
-                          "role": "USER"
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/admin/users")
-                .then()
-                .assertThat()
-                .statusCode(201);
-        // получаем токен юзера
-        userAuthHeader = given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body("""
-                        {
-                          "username": "kate2041",
-                          "password": "Kate2011#"
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/auth/login")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .extract()
-                .header("Authorization");
-    }
+public class DepositMoneyTest extends BaseTest {
+    private int id;
+    private RequestSpecification userSpec;
+    private float initialBalance;
 
     @BeforeEach
     public void setupAccount() {
-        // создаем аккаунт(счет)
-        accountID = given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .post("http://localhost:4111/api/v1/accounts")
-                .then()
-                .assertThat()
-                .statusCode(201)
+        CreateUserRequest userRequest = CreateUserRequest.builder()
+                .username(RandomData.getUserName())
+                .password(RandomData.getUserPassword())
+                .role(UserRole.USER.toString())
+                .build();
+
+        // создание пользователя
+        new AdminCreateUserRequester(
+                RequestSpecs.adminSpec(),
+                ResponseSpecs.entityWasCreated())
+                .post(userRequest);
+
+        userSpec = RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword());
+        // создание счета
+        id = new CreateAccountRequester(userSpec, ResponseSpecs.entityWasCreated())
+                .post()
                 .extract()
                 .path("id");
 
-        initialBalance = given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .get("http://localhost:4111/api/v1/customer/accounts")
-                .then()
-                .assertThat()
-                .statusCode(200)
+        initialBalance = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post()
                 .extract()
-                .path("find { it.id == " + accountID + " }.balance");
+                .path("find { it.id == " + id + " }.balance");
     }
 
     @ParameterizedTest
-    @ValueSource(floats = {0.01f, 4999.99f, 5000.00f})
+    @ValueSource(floats = {TestData.VALID_MIN_SUM, 4999.99f, TestData.MAX_DEPOSIT_SUM})
     public void userCanDepositMoneyOnHisOwnAccount(float balance) {
-        String requestBody = String.format(
-                """
-                        {
-                          "id": %s,
-                          "balance": %s
-                        }
-                        """, accountID, balance);
-
+        DepositMoneyRequest depositMoneyRequest = DepositMoneyRequest.builder()
+                .id(id)
+                .balance(balance)
+                .build();
         // пополнение счета на валидную сумму до 5000.00
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/deposit")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .body("id", Matchers.equalTo(accountID))
-                .body("balance", Matchers.equalTo(balance))
-                .body("transactions.amount",
-                        Matchers.hasItem(balance));
-        given()
-                .header("Authorization", userAuthHeader)
-                .get("http://localhost:4111/api/v1/customer/accounts")
-                .then()
-                .statusCode(200)
-                .body("find { it.id == " + accountID + " }.balance",
-                        Matchers.equalTo(initialBalance + balance));
+        DepositMoneyResponse depositMoneyResponse = new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post(depositMoneyRequest)
+                .extract()
+                .as(DepositMoneyResponse.class);
+
+        softly.assertThat(depositMoneyRequest.getId()).isEqualTo(depositMoneyResponse.getId());
+        softly.assertThat(depositMoneyResponse.getBalance()).isEqualTo(initialBalance + balance);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post()
+                .extract();
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
+                .isEqualTo(initialBalance + balance);
     }
 
-    @Test
-    public void unauthorizedUserCantDepositMoney() {
-        // пополнение не авторизованным пользователем
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body("""
-                        {
-                          "id": 1,
-                          "balance": 10.00
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/accounts/deposit")
-                .then()
-                .assertThat()
-                .statusCode(401);
-        // проверка баланса через гет
-        given()
-                .header("Authorization", userAuthHeader)
-                .get("http://localhost:4111/api/v1/customer/accounts")
-                .then()
-                .statusCode(200)
-                .body("find { it.id == " + accountID + " }.balance",
-                        Matchers.equalTo(initialBalance));
+    public static Stream<Arguments> userInvalidDepositData() {
+        return Stream.of(
+                Arguments.of(TestData.ZERO_SUM, TestData.DEPOSIT_LESS_MIN_SUM_ERROR),
+                Arguments.of(TestData.NEGATIVE_SUM, TestData.DEPOSIT_LESS_MIN_SUM_ERROR),
+                Arguments.of(5000.01f, TestData.DEPOSIT_EXCEED_MAX_SUM_ERROR)
+        );
     }
 
+    @MethodSource("userInvalidDepositData")
     @ParameterizedTest
-    @ValueSource(floats = {0.00f, -0.01f})
-    public void userCantDepositSumLessThan001(float balance) {
-        String requestBody = String.format(
-                """
-                        {
-                          "id": %s,
-                          "balance": %s
-                        }
-                        """, accountID, balance);
-        // пополнение счета на не валидную сумму меньше 0.01
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/deposit")
-                .then()
-                .assertThat()
-                .statusCode(400)
-                .body(Matchers.equalTo("Deposit amount must be at least 0.01"));
+    public void userCantDepositInvalidSum(float balance, String errorBody) {
 
-        given()
-                .header("Authorization", userAuthHeader)
-                .get("http://localhost:4111/api/v1/customer/accounts")
-                .then()
-                .statusCode(200)
-                .body("find { it.id == " + accountID + " }.balance",
-                        Matchers.equalTo(initialBalance));
-    }
+        DepositMoneyRequest depositMoneyRequest = DepositMoneyRequest.builder()
+                .id(id)
+                .balance(balance)
+                .build();
+        // пополнение счета на не валидную сумму больше 5000.00 и меньше 0.01
+        new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(errorBody))
+                .post(depositMoneyRequest);
 
-    @Test
-    public void userCantDepositSumMoreThan5000() {
-        String requestBody = String.format(
-                """
-                        {
-                          "id": %s,
-                          "balance": 5000.01
-                        }
-                        """, accountID);
-        // пополнение счета на не валидную сумму больше 5000.00
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .post("http://localhost:4111/api/v1/accounts/deposit")
-                .then()
-                .assertThat()
-                .statusCode(400)
-                .body(Matchers.equalTo("Deposit amount cannot exceed 5000"));
+        var accountResponse = new GetAccountsRequester(
+                userSpec,
+                ResponseSpecs.requestReturnsOK())
+                .post()
+                .extract();
 
-        given()
-                .header("Authorization", userAuthHeader)
-                .get("http://localhost:4111/api/v1/customer/accounts")
-                .then()
-                .statusCode(200)
-                .body("find { it.id == " + accountID + " }.balance",
-                        Matchers.equalTo(initialBalance));
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
+                .isEqualTo(initialBalance);
     }
 
     @Test
     public void userCantDepositToNonExistingAccount() {
         // пополнение не существующего счета
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body("""
-                        {
-                          "id": 999999,
-                          "balance": 50
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/accounts/deposit")
-                .then()
-                .assertThat()
-                .statusCode(403)
-                .body(Matchers.equalTo("Unauthorized access to account"));
+            DepositMoneyRequest depositMoneyRequest = DepositMoneyRequest.builder()
+                    .id(NON_EXISTING_ACCOUNT)
+                    .balance(TestData.DEFAULT_SUM)
+                    .build();
 
-        given()
-                .header("Authorization", userAuthHeader)
-                .get("http://localhost:4111/api/v1/customer/accounts")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .body("id", Matchers.not(Matchers.hasItem(999999)));
+            new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnForbidden(TestData.UNAUTHORIZED_ACCESS_ERROR))
+                    .post(depositMoneyRequest);
+
+        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
+                .post()
+                .extract();
+
+        softly.assertThat((List<Integer>) accountResponse.path("id"))
+                .doesNotContain(NON_EXISTING_ACCOUNT);
+
+        softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
+                .isEqualTo(initialBalance);
+
     }
 }

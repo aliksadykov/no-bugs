@@ -1,6 +1,6 @@
 package iteartion_1;
 
-import generators.RandomData;
+import testdata.RandomData;
 import models.CreateUserRequest;
 import models.CreateUserResponse;
 import models.UserRole;
