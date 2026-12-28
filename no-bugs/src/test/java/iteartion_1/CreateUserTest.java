@@ -1,10 +1,8 @@
 package iteartion_1;
 
-import generators.RandomData;
-import generators.RandomModelGenerator;
+import testdata.RandomModelGenerator;
 import models.CreateUserRequest;
 import models.CreateUserResponse;
-import models.UserRole;
 import models.comparison.ModelAssertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,8 +25,7 @@ public class CreateUserTest extends BaseTest {
                 RandomModelGenerator.generate(CreateUserRequest.class);
 
        CreateUserResponse createUserResponse = new ValidatedCrudRequester<CreateUserResponse>
-               (RequestSpecs.adminSpec(),
-                       Endpoint.ADMIN_USER, ResponseSpecs.entityWasCreated())
+               (RequestSpecs.adminSpec(), Endpoint.ADMIN_USER, ResponseSpecs.entityWasCreated())
                 .post(createUserRequest);
 
        ModelAssertions.assertThatModels(createUserRequest, createUserResponse).match();

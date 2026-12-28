@@ -1,17 +1,17 @@
 package iteartion_2;
 
 import io.restassured.specification.RequestSpecification;
-import models.CreateUserRequest;
-import models.UpdateNameRequest;
-import models.UpdateNameResponse;
-import models.UserRole;
+import models.*;
+import models.comparison.ModelAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import requests.*;
+import requests.skeleton.Endpoint;
+import requests.skeleton.requesters.CrudRequester;
+import requests.skeleton.requesters.ValidatedCrudRequester;
+import requests.steps.AdminSteps;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
-import testdata.RandomData;
 
 import static testdata.TestData.UPDATE_NAME_ERROR_MESSAGE;
 import static testdata.TestData.UPDATE_NAME_SUCCESSFUL_MESSAGE;
@@ -23,20 +23,8 @@ public class UpdateNameTest extends BaseTest {
 
     @BeforeEach
     public void setupAccount() {
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUserName())
-                .password(RandomData.getUserPassword())
-                .role(UserRole.USER.toString())
-                .build();
-
         // создание пользователя
-        userID = new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest)
-                .extract()
-                .path("id");
-
+        CreateUserRequest userRequest = AdminSteps.createUser();
         userSpec = RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword());
     }
 
@@ -49,20 +37,19 @@ public class UpdateNameTest extends BaseTest {
                 .name(name)
                 .build();
 
-        UpdateNameResponse updateNameResponse = new UpdateNameRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(updateNameRequest)
-                .extract()
-                .as(UpdateNameResponse.class);
+        UpdateNameResponse updateNameResponse = new ValidatedCrudRequester<UpdateNameResponse>
+                (userSpec, Endpoint.UPDATE_NAME, ResponseSpecs.requestReturnsOK())
+                .update(updateNameRequest);
 
-        softly.assertThat(updateNameResponse.getCustomer().getName()).isEqualTo(name);
+        softly.assertThat(updateNameResponse.getCustomer().getName()).isEqualTo(updateNameRequest.getName());
         softly.assertThat(updateNameResponse.getMessage()).isEqualTo(UPDATE_NAME_SUCCESSFUL_MESSAGE);
 
-        var profileResponse = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        GetProfileResponse profileResponse = new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
 
-        softly.assertThat((String) profileResponse.path("name")).isEqualTo(name);
-        softly.assertThat((int) profileResponse.path("id")).isEqualTo(userID);
+        softly.assertThat(updateNameResponse.getCustomer().getName()).isEqualTo(profileResponse.getName());
+        softly.assertThat(updateNameResponse.getCustomer().getId()).isEqualTo(profileResponse.getId());
     }
 
     @ParameterizedTest
@@ -74,20 +61,18 @@ public class UpdateNameTest extends BaseTest {
                 .name(name)
                 .build();
 
-        initialName = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract()
-                .path("name");
+        GetProfileResponse initialProfile= new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
 
-        new UpdateNameRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(UPDATE_NAME_ERROR_MESSAGE))
-                .post(updateNameRequest);
+        new CrudRequester(userSpec, Endpoint.UPDATE_NAME, ResponseSpecs.requestReturnErrorInBody(UPDATE_NAME_ERROR_MESSAGE))
+                .update(updateNameRequest);
 
-        var profileResponse = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        GetProfileResponse profileResponse = new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
 
-        softly.assertThat((String) profileResponse.path("name")).isEqualTo(initialName);
-        softly.assertThat((int) profileResponse.path("id")).isEqualTo(userID);
+        ModelAssertions.assertThatModels(initialProfile, profileResponse).match();
     }
 
     @ParameterizedTest
@@ -95,22 +80,20 @@ public class UpdateNameTest extends BaseTest {
     //Ошибка если есть пробел до/после, или имя состоит пробелов
     public void userCantUpdateNameWithStringContainSpaceNotBetweenWords(String name) {
         UpdateNameRequest updateNameRequest = UpdateNameRequest.builder()
-            .name(name)
-            .build();
+                .name(name)
+                .build();
 
-        initialName = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract()
-                .path("name");
+        GetProfileResponse initialProfile= new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
 
-        new UpdateNameRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(UPDATE_NAME_ERROR_MESSAGE))
-                .post(updateNameRequest);
+        new CrudRequester(userSpec, Endpoint.UPDATE_NAME, ResponseSpecs.requestReturnErrorInBody(UPDATE_NAME_ERROR_MESSAGE))
+                .update(updateNameRequest);
 
-        var profileResponse = new GetProfileRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        GetProfileResponse profileResponse = new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
 
-        softly.assertThat((String) profileResponse.path("name")).isEqualTo(initialName);
-        softly.assertThat((int) profileResponse.path("id")).isEqualTo(userID);
+        ModelAssertions.assertThatModels(initialProfile, profileResponse).match();
     }
 }

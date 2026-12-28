@@ -11,5 +11,5 @@ import lombok.NoArgsConstructor;
 @Builder
 public class UpdateNameResponse extends BaseModel {
     private String message;
-    private Customer customer;
+    private GetProfileResponse customer;
 }

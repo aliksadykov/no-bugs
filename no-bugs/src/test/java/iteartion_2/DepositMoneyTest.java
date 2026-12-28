@@ -1,6 +1,11 @@
 package iteartion_2;
 
-import testdata.RandomData;
+import models.comparison.ModelAssertions;
+import requests.skeleton.Endpoint;
+import requests.skeleton.requesters.CrudRequester;
+import requests.skeleton.requesters.ValidatedCrudRequester;
+import requests.steps.AdminSteps;
+import requests.steps.UserSteps;
 import io.restassured.specification.RequestSpecification;
 import iteartion_1.BaseTest;
 import models.*;
@@ -10,10 +15,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import requests.AdminCreateUserRequester;
-import requests.CreateAccountRequester;
-import requests.DepositMoneyRequester;
-import requests.GetAccountsRequester;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
 import testdata.TestData;
@@ -30,29 +31,13 @@ public class DepositMoneyTest extends BaseTest {
 
     @BeforeEach
     public void setupAccount() {
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUserName())
-                .password(RandomData.getUserPassword())
-                .role(UserRole.USER.toString())
-                .build();
-
         // создание пользователя
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
-
+        CreateUserRequest userRequest = AdminSteps.createUser();
         userSpec = RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword());
         // создание счета
-        id = new CreateAccountRequester(userSpec, ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .path("id");
-
-        initialBalance = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract()
-                .path("find { it.id == " + id + " }.balance");
+        CreateAccountsResponse accountResponse = UserSteps.createAccount(userSpec);
+        id = accountResponse.getId();
+        initialBalance = accountResponse.getBalance();
     }
 
     @ParameterizedTest
@@ -63,20 +48,24 @@ public class DepositMoneyTest extends BaseTest {
                 .balance(balance)
                 .build();
         // пополнение счета на валидную сумму до 5000.00
-        DepositMoneyResponse depositMoneyResponse = new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(depositMoneyRequest)
-                .extract()
-                .as(DepositMoneyResponse.class);
+        DepositMoneyResponse depositMoneyResponse = new ValidatedCrudRequester<DepositMoneyResponse>
+                (userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnsOK())
+                .post(depositMoneyRequest);
 
-        softly.assertThat(depositMoneyRequest.getId()).isEqualTo(depositMoneyResponse.getId());
+        ModelAssertions.assertThatModels(depositMoneyRequest, depositMoneyResponse).match();
+
         softly.assertThat(depositMoneyResponse.getBalance()).isEqualTo(initialBalance + balance);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
-                .isEqualTo(initialBalance + balance);
+        GetAccountsResponse account = accounts.stream()
+                .filter(a -> a.getId() == id)
+                .findFirst()
+                .orElseThrow();
+
+        softly.assertThat(account.getBalance()).isEqualTo(initialBalance + balance);
     }
 
     public static Stream<Arguments> userInvalidDepositData() {
@@ -90,45 +79,55 @@ public class DepositMoneyTest extends BaseTest {
     @MethodSource("userInvalidDepositData")
     @ParameterizedTest
     public void userCantDepositInvalidSum(float balance, String errorBody) {
-
         DepositMoneyRequest depositMoneyRequest = DepositMoneyRequest.builder()
                 .id(id)
                 .balance(balance)
                 .build();
         // пополнение счета на не валидную сумму больше 5000.00 и меньше 0.01
-        new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(errorBody))
+        new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnErrorInBody(errorBody))
                 .post(depositMoneyRequest);
 
-        var accountResponse = new GetAccountsRequester(
-                userSpec,
-                ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
-                .isEqualTo(initialBalance);
+        GetAccountsResponse account = accounts.stream()
+                .filter(a -> a.getId() == id)
+                .findFirst()
+                .orElseThrow();
+
+        softly.assertThat(account.getBalance()).isEqualTo(initialBalance);
     }
 
     @Test
     public void userCantDepositToNonExistingAccount() {
         // пополнение не существующего счета
-            DepositMoneyRequest depositMoneyRequest = DepositMoneyRequest.builder()
-                    .id(NON_EXISTING_ACCOUNT)
-                    .balance(TestData.DEFAULT_SUM)
-                    .build();
+        DepositMoneyRequest depositMoneyRequest = DepositMoneyRequest.builder()
+                .id(NON_EXISTING_ACCOUNT)
+                .balance(TestData.DEFAULT_SUM)
+                .build();
 
-            new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnForbidden(TestData.UNAUTHORIZED_ACCESS_ERROR))
-                    .post(depositMoneyRequest);
+        new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnForbidden(TestData.UNAUTHORIZED_ACCESS_ERROR))
+                .post(depositMoneyRequest);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts =
+                new ValidatedCrudRequester<GetAccountsResponse>
+                        (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                        .getList();
 
-        softly.assertThat((List<Integer>) accountResponse.path("id"))
+        // Проверяем, что несуществующего счёта нет
+        softly.assertThat(accounts.stream()
+                        .map(GetAccountsResponse::getId)
+                        .toList())
                 .doesNotContain(NON_EXISTING_ACCOUNT);
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + id + " }.balance"))
-                .isEqualTo(initialBalance);
+        // Проверяем, что баланс существующего счёта не изменился
+        GetAccountsResponse account = accounts.stream()
+                .filter(a -> a.getId() == id)
+                .findFirst()
+                .orElseThrow();
+
+        softly.assertThat(account.getBalance()).isEqualTo(initialBalance);
 
     }
 }

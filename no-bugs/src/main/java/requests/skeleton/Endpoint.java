@@ -23,6 +23,36 @@ public enum Endpoint {
             "/accounts",
             BaseModel.class,
             CreateAccountsResponse.class
+    ),
+
+    DEPOSIT(
+            "/accounts/deposit",
+            DepositMoneyRequest.class,
+            DepositMoneyResponse.class
+    ),
+
+    TRANSFER(
+            "/accounts/transfer",
+            TransferMoneyRequest.class,
+            TransferMoneyResponse.class
+    ),
+
+    CUSTOMER_ACCOUNTS(
+            "/customer/accounts",
+            BaseModel.class,
+            GetAccountsResponse.class
+    ),
+
+    UPDATE_NAME(
+            "/customer/profile",
+            UpdateNameRequest.class,
+            UpdateNameResponse.class
+    ),
+
+    PROFILE(
+           "/customer/profile",
+            BaseModel.class,
+            GetProfileResponse.class
     );
 
 

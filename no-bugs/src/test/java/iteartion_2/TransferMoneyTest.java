@@ -1,13 +1,17 @@
 package iteartion_2;
 
-import testdata.RandomData;
+import models.comparison.ModelAssertions;
+import requests.skeleton.Endpoint;
+import requests.skeleton.requesters.CrudRequester;
+import requests.skeleton.requesters.ValidatedCrudRequester;
+import requests.steps.AdminSteps;
+import requests.steps.UserSteps;
 import io.restassured.specification.RequestSpecification;
 import models.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import requests.*;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
 
@@ -21,45 +25,30 @@ public class TransferMoneyTest extends BaseTest {
     private int receiverAccountId;
     private float currentBalance;
 
-    public void depositMoneyAndSaveBalance(float balance) {
-        DepositMoneyRequest depositMoneyRequest = DepositMoneyRequest.builder()
-                .id(senderAccountId)
-                .balance(balance)
-                .build();
-
-        new DepositMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(depositMoneyRequest);
-        currentBalance = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract()
-                .path("find { it.id == " + senderAccountId + " }.balance");
+    private double getAccountBalance(int accountId) {
+        return new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList()
+                .stream()
+                .filter(account -> account.getId() == accountId)
+                .findFirst()
+                .orElseThrow()
+                .getBalance();
     }
 
     @BeforeEach
     public void setupAccount() {
-        CreateUserRequest userRequest = CreateUserRequest.builder()
-                .username(RandomData.getUserName())
-                .password(RandomData.getUserPassword())
-                .role(UserRole.USER.toString())
-                .build();
-
         // создание пользователя
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequest);
-
+        CreateUserRequest userRequest = AdminSteps.createUser();
         userSpec = RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword());
+
         // создание первого счета
-        senderAccountId = new CreateAccountRequester(userSpec, ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .path("id");
+        CreateAccountsResponse account1Response = UserSteps.createAccount(userSpec);
+        senderAccountId = account1Response.getId();
+
         // создание второго счета
-        receiverAccountId = new CreateAccountRequester(userSpec, ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .path("id");
+        CreateAccountsResponse account2Response = UserSteps.createAccount(userSpec);
+        receiverAccountId = account2Response.getId();
     }
 
     @ParameterizedTest
@@ -72,24 +61,28 @@ public class TransferMoneyTest extends BaseTest {
                 .amount(amount)
                 .build();
         // пополняем счет
-        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
-        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
-        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, MAX_DEPOSIT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, MAX_DEPOSIT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, MAX_DEPOSIT_SUM);
 
-        TransferMoneyResponse transferMoneyResponse = new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(transferMoneyRequest)
-                .extract()
-                .as(TransferMoneyResponse.class);
+        currentBalance = (float) getAccountBalance(senderAccountId);
 
-        softly.assertThat(transferMoneyRequest.getSenderAccountId()).isEqualTo(transferMoneyResponse.getSenderAccountId());
-        softly.assertThat(transferMoneyRequest.getReceiverAccountId()).isEqualTo(transferMoneyResponse.getReceiverAccountId());
+        TransferMoneyResponse transferMoneyResponse = new ValidatedCrudRequester<TransferMoneyResponse>
+                (userSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnsOK())
+                .post(transferMoneyRequest);
+
+        ModelAssertions.assertThatModels(transferMoneyRequest, transferMoneyResponse);
         softly.assertThat(transferMoneyResponse.getMessage()).isEqualTo(TRANSFER_SUCCESSFUL_MESSAGE);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+        softly.assertThat(accounts.stream()
+                        .filter(a -> a.getId() == senderAccountId)
+                        .findFirst()
+                        .orElseThrow()
+                        .getBalance())
                 .isEqualTo(currentBalance - amount);
     }
 
@@ -97,24 +90,12 @@ public class TransferMoneyTest extends BaseTest {
     // успешный перевод на чужой счет
     public void userCanTransferMoneyToSomeoneAccountWithValidSum() {
         // создание второго пользователя
-        CreateUserRequest userRequestForSecondUser = CreateUserRequest.builder()
-                .username(RandomData.getUserName())
-                .password(RandomData.getUserPassword())
-                .role(UserRole.USER.toString())
-                .build();
-
-        new AdminCreateUserRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated())
-                .post(userRequestForSecondUser);
-
+        CreateUserRequest userRequestForSecondUser = AdminSteps.createUser();
         RequestSpecification userSpecForSecondUser =
                 RequestSpecs.authAsUser(userRequestForSecondUser.getUsername(), userRequestForSecondUser.getPassword());
         // создание счета второго пользователя
-        int secondUserAccountId = new CreateAccountRequester(userSpecForSecondUser, ResponseSpecs.entityWasCreated())
-                .post()
-                .extract()
-                .path("id");
+        CreateAccountsResponse accountForSecondUserResponse = UserSteps.createAccount(userSpecForSecondUser);
+        int secondUserAccountId = accountForSecondUserResponse.getId();
 
         TransferMoneyRequest transferMoneyRequest = TransferMoneyRequest.builder()
                 .senderAccountId(senderAccountId)
@@ -122,22 +103,26 @@ public class TransferMoneyTest extends BaseTest {
                 .amount(VALID_MIN_SUM)
                 .build();
         // пополняем счет и сохраняем баланс
-        depositMoneyAndSaveBalance(DEFAULT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, DEFAULT_SUM);
 
-        TransferMoneyResponse transferMoneyResponse = new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(transferMoneyRequest)
-                .extract()
-                .as(TransferMoneyResponse.class);
+        currentBalance = (float) getAccountBalance(senderAccountId);
 
-        softly.assertThat(transferMoneyRequest.getSenderAccountId()).isEqualTo(transferMoneyResponse.getSenderAccountId());
-        softly.assertThat(transferMoneyRequest.getReceiverAccountId()).isEqualTo(transferMoneyResponse.getReceiverAccountId());
+        TransferMoneyResponse transferMoneyResponse = new ValidatedCrudRequester<TransferMoneyResponse>
+                (userSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnsOK())
+                .post(transferMoneyRequest);
+
+        ModelAssertions.assertThatModels(transferMoneyRequest, transferMoneyResponse);
         softly.assertThat(transferMoneyResponse.getMessage()).isEqualTo(TRANSFER_SUCCESSFUL_MESSAGE);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+        softly.assertThat(accounts.stream()
+                        .filter(a -> a.getId() == senderAccountId)
+                        .findFirst()
+                        .orElseThrow()
+                        .getBalance())
                 .isEqualTo(currentBalance - VALID_MIN_SUM);
     }
 
@@ -151,16 +136,22 @@ public class TransferMoneyTest extends BaseTest {
                 .amount(amount)
                 .build();
         // пополняем счет и сохраняем баланс
-        depositMoneyAndSaveBalance(DEFAULT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, DEFAULT_SUM);
 
-        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(TRANSFER_LESS_MIN_SUM_ERROR))
+        currentBalance = (float) getAccountBalance(senderAccountId);
+
+        new CrudRequester(userSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnErrorInBody(TRANSFER_LESS_MIN_SUM_ERROR))
                 .post(transferMoneyRequest);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+        softly.assertThat(accounts.stream()
+                        .filter(a -> a.getId() == senderAccountId)
+                        .findFirst()
+                        .orElseThrow()
+                        .getBalance())
                 .isEqualTo(currentBalance);
     }
 
@@ -173,18 +164,24 @@ public class TransferMoneyTest extends BaseTest {
                 .amount(MAX_TRANSFER_SUM + 0.01f)
                 .build();
         // пополняем счет и сохраняем баланс
-        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
-        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
-        depositMoneyAndSaveBalance(MAX_DEPOSIT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, MAX_DEPOSIT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, MAX_DEPOSIT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, MAX_DEPOSIT_SUM);
 
-        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(TRANSFER_EXCEED_MAX_SUM_ERROR))
+        currentBalance = (float) getAccountBalance(senderAccountId);
+
+        new CrudRequester(userSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnErrorInBody(TRANSFER_EXCEED_MAX_SUM_ERROR))
                 .post(transferMoneyRequest);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+        softly.assertThat(accounts.stream()
+                        .filter(a -> a.getId() == senderAccountId)
+                        .findFirst()
+                        .orElseThrow()
+                        .getBalance())
                 .isEqualTo(currentBalance);
     }
 
@@ -197,16 +194,22 @@ public class TransferMoneyTest extends BaseTest {
                 .amount(DEFAULT_SUM + 0.01f)
                 .build();
         // пополняем счет и сохраняем баланс
-        depositMoneyAndSaveBalance(DEFAULT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, DEFAULT_SUM);
 
-        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(TRANSFER_INVALID_ERROR))
+        currentBalance = (float) getAccountBalance(senderAccountId);
+
+        new CrudRequester(userSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnErrorInBody(TRANSFER_INVALID_ERROR))
                 .post(transferMoneyRequest);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+        softly.assertThat(accounts.stream()
+                        .filter(a -> a.getId() == senderAccountId)
+                        .findFirst()
+                        .orElseThrow()
+                        .getBalance())
                 .isEqualTo(currentBalance);
     }
 
@@ -219,22 +222,25 @@ public class TransferMoneyTest extends BaseTest {
                 .amount(DEFAULT_SUM)
                 .build();
         // пополняем счет и сохраняем баланс
-        depositMoneyAndSaveBalance(DEFAULT_SUM);
+        UserSteps.depositMoney(userSpec, senderAccountId, DEFAULT_SUM);
+        currentBalance = (float) getAccountBalance(senderAccountId);
 
-        TransferMoneyResponse transferMoneyResponse = new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post(transferMoneyRequest)
-                .extract()
-                .as(TransferMoneyResponse.class);
+        TransferMoneyResponse transferMoneyResponse = new ValidatedCrudRequester<TransferMoneyResponse>
+                (userSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnsOK())
+                .post(transferMoneyRequest);
 
-        softly.assertThat(transferMoneyRequest.getSenderAccountId()).isEqualTo(transferMoneyResponse.getSenderAccountId());
-        softly.assertThat(transferMoneyRequest.getReceiverAccountId()).isEqualTo(transferMoneyResponse.getReceiverAccountId());
+        ModelAssertions.assertThatModels(transferMoneyRequest, transferMoneyResponse);
         softly.assertThat(transferMoneyResponse.getMessage()).isEqualTo(TRANSFER_SUCCESSFUL_MESSAGE);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+        softly.assertThat(accounts.stream()
+                        .filter(a -> a.getId() == senderAccountId)
+                        .findFirst()
+                        .orElseThrow()
+                        .getBalance())
                 .isEqualTo(currentBalance);
     }
 
@@ -247,16 +253,21 @@ public class TransferMoneyTest extends BaseTest {
                 .amount(DEFAULT_SUM)
                 .build();
         // пополняем счет
-        depositMoneyAndSaveBalance(DEFAULT_SUM - 1);
+        UserSteps.depositMoney(userSpec, senderAccountId, DEFAULT_SUM - 1);
+        currentBalance = (float) getAccountBalance(senderAccountId);
 
-        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnErrorInBody(TRANSFER_INVALID_ERROR))
+        new CrudRequester(userSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnErrorInBody(TRANSFER_INVALID_ERROR))
                 .post(transferMoneyRequest);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+        softly.assertThat(accounts.stream()
+                        .filter(a -> a.getId() == senderAccountId)
+                        .findFirst()
+                        .orElseThrow()
+                        .getBalance())
                 .isEqualTo(currentBalance);
     }
 
@@ -268,19 +279,22 @@ public class TransferMoneyTest extends BaseTest {
                 .receiverAccountId(senderAccountId)
                 .amount(VALID_MIN_SUM)
                 .build();
-        depositMoneyAndSaveBalance(DEFAULT_SUM);
 
-        new TransferMoneyRequester(userSpec, ResponseSpecs.requestReturnForbidden(UNAUTHORIZED_ACCESS_ERROR))
+        UserSteps.depositMoney(userSpec, senderAccountId, DEFAULT_SUM);
+        currentBalance = (float) getAccountBalance(senderAccountId);
+
+        new CrudRequester(userSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnForbidden(UNAUTHORIZED_ACCESS_ERROR))
                 .post(transferMoneyRequest);
 
-        var accountResponse = new GetAccountsRequester(userSpec, ResponseSpecs.requestReturnsOK())
-                .post()
-                .extract();
+        List<GetAccountsResponse> accounts = new ValidatedCrudRequester<GetAccountsResponse>
+                (userSpec, Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.requestReturnsOK())
+                .getList();
 
-        softly.assertThat((List<Integer>) accountResponse.path("id"))
-                .doesNotContain(NON_EXISTING_ACCOUNT);
-
-        softly.assertThat((Float) accountResponse.path("find { it.id == " + senderAccountId + " }.balance"))
+        softly.assertThat(accounts.stream()
+                        .filter(a -> a.getId() == senderAccountId)
+                        .findFirst()
+                        .orElseThrow()
+                        .getBalance())
                 .isEqualTo(currentBalance);
     }
 }
