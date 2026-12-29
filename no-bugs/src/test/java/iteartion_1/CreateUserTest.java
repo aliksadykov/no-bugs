@@ -1,5 +1,6 @@
 package iteartion_1;
 
+import models.GetUsersResponse;
 import testdata.RandomModelGenerator;
 import models.CreateUserRequest;
 import models.CreateUserResponse;
@@ -14,6 +15,7 @@ import requests.skeleton.requesters.ValidatedCrudRequester;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 public class CreateUserTest extends BaseTest {
@@ -29,7 +31,6 @@ public class CreateUserTest extends BaseTest {
                 .post(createUserRequest);
 
        ModelAssertions.assertThatModels(createUserRequest, createUserResponse).match();
-
     }
 
     public static Stream<Arguments> userInvalidData() {
@@ -55,5 +56,13 @@ public class CreateUserTest extends BaseTest {
         new CrudRequester(RequestSpecs.adminSpec(),Endpoint.ADMIN_USER,
                 ResponseSpecs.requestReturnBadRequest(errorKey, errorValue))
                 .post(createUserRequest);
+
+        List<GetUsersResponse> users = new ValidatedCrudRequester<GetUsersResponse>(
+                RequestSpecs.adminSpec(), Endpoint.ADMIN_USERS, ResponseSpecs.requestReturnsOK())
+                .getList();
+
+        softly.assertThat(users)
+                .extracting(GetUsersResponse::getUsername)
+                .doesNotContain(username);
     }
 }

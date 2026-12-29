@@ -7,6 +7,7 @@ import requests.skeleton.Endpoint;
 import requests.skeleton.HttpRequest;
 import requests.skeleton.interfaces.CrudEndpointInterface;
 
+import java.util.Arrays;
 import java.util.List;
 
 public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest implements CrudEndpointInterface {
@@ -25,12 +26,17 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
                 .as(endpoint.getResponseModel());
     }
 
+    public T post() {
+        return post(null);
+    }
+
     public List<T> getList() {
-        return (List<T>) crudRequester
+        T[] response = (T[]) crudRequester
                 .get()
                 .extract()
-                .jsonPath()
-                .getList("", endpoint.getResponseModel());
+                .as(endpoint.getResponseModel().arrayType());
+
+        return Arrays.asList(response);
     }
 
     @Override

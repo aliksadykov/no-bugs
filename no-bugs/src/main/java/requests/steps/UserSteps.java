@@ -14,7 +14,7 @@ public class UserSteps {
                 userSpec,
                 Endpoint.ACCOUNTS,
                 ResponseSpecs.entityWasCreated())
-                .post(null);
+                .post();
     }
 
     public static DepositMoneyResponse depositMoney(RequestSpecification userSpec, int accountID, float balance) {

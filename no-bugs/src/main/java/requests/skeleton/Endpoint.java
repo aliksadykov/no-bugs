@@ -13,6 +13,12 @@ public enum Endpoint {
             CreateUserResponse.class
     ),
 
+    ADMIN_USERS(
+            "/admin/users",
+            BaseModel.class,
+            GetUsersResponse.class
+    ),
+
     LOGIN(
             "/auth/login",
             LoginUserRequest.class,
