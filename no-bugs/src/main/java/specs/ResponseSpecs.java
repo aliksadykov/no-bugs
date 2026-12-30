@@ -29,4 +29,18 @@ public class ResponseSpecs {
                 .expectBody(errorKey, Matchers.hasItem(errorValue))
                 .build();
     }
+
+    public static ResponseSpecification requestReturnErrorInBody(String errorBody) {
+        return defaultResponseBuilder()
+                .expectStatusCode(400)
+                .expectBody(Matchers.equalTo(errorBody))
+                .build();
+    }
+
+    public static ResponseSpecification requestReturnForbidden(String errorBody) {
+        return defaultResponseBuilder()
+                .expectStatusCode(403)
+                .expectBody(Matchers.equalTo(errorBody))
+                .build();
+    }
 }

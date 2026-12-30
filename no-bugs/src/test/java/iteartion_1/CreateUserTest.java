@@ -1,10 +1,9 @@
 package iteartion_1;
 
-import generators.RandomData;
-import generators.RandomModelGenerator;
+import models.GetUsersResponse;
+import testdata.RandomModelGenerator;
 import models.CreateUserRequest;
 import models.CreateUserResponse;
-import models.UserRole;
 import models.comparison.ModelAssertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,6 +15,7 @@ import requests.skeleton.requesters.ValidatedCrudRequester;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 public class CreateUserTest extends BaseTest {
@@ -27,12 +27,10 @@ public class CreateUserTest extends BaseTest {
                 RandomModelGenerator.generate(CreateUserRequest.class);
 
        CreateUserResponse createUserResponse = new ValidatedCrudRequester<CreateUserResponse>
-               (RequestSpecs.adminSpec(),
-                       Endpoint.ADMIN_USER, ResponseSpecs.entityWasCreated())
+               (RequestSpecs.adminSpec(), Endpoint.ADMIN_USER, ResponseSpecs.entityWasCreated())
                 .post(createUserRequest);
 
        ModelAssertions.assertThatModels(createUserRequest, createUserResponse).match();
-
     }
 
     public static Stream<Arguments> userInvalidData() {
@@ -58,5 +56,13 @@ public class CreateUserTest extends BaseTest {
         new CrudRequester(RequestSpecs.adminSpec(),Endpoint.ADMIN_USER,
                 ResponseSpecs.requestReturnBadRequest(errorKey, errorValue))
                 .post(createUserRequest);
+
+        List<GetUsersResponse> users = new ValidatedCrudRequester<GetUsersResponse>(
+                RequestSpecs.adminSpec(), Endpoint.ADMIN_USERS, ResponseSpecs.requestReturnsOK())
+                .getList();
+
+        softly.assertThat(users)
+                .extracting(GetUsersResponse::getUsername)
+                .doesNotContain(username);
     }
 }

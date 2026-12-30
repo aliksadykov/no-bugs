@@ -1,174 +1,99 @@
 package iteartion_2;
 
-import io.restassured.RestAssured;
-import io.restassured.filter.log.RequestLoggingFilter;
-import io.restassured.filter.log.ResponseLoggingFilter;
-import io.restassured.http.ContentType;
-import org.hamcrest.Matchers;
-import org.junit.jupiter.api.BeforeAll;
+import io.restassured.specification.RequestSpecification;
+import models.*;
+import models.comparison.ModelAssertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import requests.skeleton.Endpoint;
+import requests.skeleton.requesters.CrudRequester;
+import requests.skeleton.requesters.ValidatedCrudRequester;
+import requests.steps.AdminSteps;
+import specs.RequestSpecs;
+import specs.ResponseSpecs;
 
-import java.util.List;
+import static testdata.TestData.UPDATE_NAME_ERROR_MESSAGE;
+import static testdata.TestData.UPDATE_NAME_SUCCESSFUL_MESSAGE;
 
-import static io.restassured.RestAssured.given;
-
-public class UpdateNameTest {
-    static String userAuthHeader;
+public class UpdateNameTest extends BaseTest {
+    private RequestSpecification userSpec;
+    private int userID;
     static String initialName;
 
-    @BeforeAll
-    public static void setupRestAssured() {
-        RestAssured.filters(
-                List.of(new RequestLoggingFilter(),
-                        new ResponseLoggingFilter()));
-    }
-
-    @BeforeAll
-    public static void setupUser() {
+    @BeforeEach
+    public void setupAccount() {
         // создание пользователя
-        given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic YWRtaW46YWRtaW4=")
-                .body("""
-                        {
-                          "username": "kate2055",
-                          "password": "Kate2011#",
-                          "role": "USER"
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/admin/users")
-                .then()
-                .assertThat()
-                .statusCode(201);
-        // получаем токен юзера
-        userAuthHeader = given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body("""
-                        {
-                          "username": "kate2055",
-                          "password": "Kate2011#"
-                        }
-                        """)
-                .post("http://localhost:4111/api/v1/auth/login")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .extract()
-                .header("Authorization");
+        CreateUserRequest userRequest = AdminSteps.createUser();
+        userSpec = RequestSpecs.authAsUser(userRequest.getUsername(), userRequest.getPassword());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"John Doe", "J Doe", "John D", "J D"})
+    // Валидное имя, два слова разделенных пробелом, оба слова в несколько букв, одно слово в 1 символ
+    // второе слово в 1 символ, оба слова в 1 символ
     public void userCanUpdateNameWithValidString(String name) {
-        String requestBody = String.format(
-                """
-                        {
-                          "name": "%s"
-                        }
-                        """, name);
+        UpdateNameRequest updateNameRequest = UpdateNameRequest.builder()
+                .name(name)
+                .build();
 
-        // Валидное имя, два слова разделенных пробелом, оба слова в несколько букв, одно слово в 1 символ
-        // второе слово в 1 символ, оба слова в 1 символ
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .put("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .body("customer.name", Matchers.equalTo(name))
-                .body("message", Matchers.equalTo("Profile updated successfully"));
-        given()
-                .header("Authorization", userAuthHeader)
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .statusCode(200)
-                .body("name", Matchers.equalTo(name));
+        UpdateNameResponse updateNameResponse = new ValidatedCrudRequester<UpdateNameResponse>
+                (userSpec, Endpoint.UPDATE_NAME, ResponseSpecs.requestReturnsOK())
+                .update(updateNameRequest);
+
+        softly.assertThat(updateNameResponse.getCustomer().getName()).isEqualTo(updateNameRequest.getName());
+        softly.assertThat(updateNameResponse.getMessage()).isEqualTo(UPDATE_NAME_SUCCESSFUL_MESSAGE);
+
+        GetProfileResponse profileResponse = new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
+
+        softly.assertThat(updateNameResponse.getCustomer().getName()).isEqualTo(profileResponse.getName());
+        softly.assertThat(updateNameResponse.getCustomer().getId()).isEqualTo(profileResponse.getId());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"John-One Doe", "John Doe-First", "1 Doe", "1lex Doe", "John 2", "John 2Doe", "1 2",
-            "@lex Doe", "John_One", "John.One" })
+            "@lex Doe", "John_One", "John.One"})
+    //нельзя применять другие символы кроме букв
     public void userCantUpdateNameWithStringContainsNotLetters(String name) {
-        initialName = given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .extract()
-                .path("name");
+        UpdateNameRequest updateNameRequest = UpdateNameRequest.builder()
+                .name(name)
+                .build();
 
-        String requestBody = String.format(
-                """
-                        {
-                          "name": "%s"
-                        }
-                        """, name);
-        //нельзя применять другие символы кроме букв
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .put("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(400)
-                .body(Matchers.equalTo("Name must contain two words with letters only"));
-        given()
-                .header("Authorization", userAuthHeader)
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .statusCode(200)
-                .body("name", Matchers.equalTo(initialName));
+        GetProfileResponse initialProfile= new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
+
+        new CrudRequester(userSpec, Endpoint.UPDATE_NAME, ResponseSpecs.requestReturnErrorInBody(UPDATE_NAME_ERROR_MESSAGE))
+                .update(updateNameRequest);
+
+        GetProfileResponse profileResponse = new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
+
+        ModelAssertions.assertThatModels(initialProfile, profileResponse).match();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {" John Doe", "John Doe ", " John Doe ", " ", "   ", " Joh", "Doe ", "1 2",
-            "@lex Doe", })
+    @ValueSource(strings = {" John Doe", "John Doe ", " John Doe ", " ", "   ", " Joh", "Doe ", "1 2", "@lex Doe", })
+    //Ошибка если есть пробел до/после, или имя состоит пробелов
     public void userCantUpdateNameWithStringContainSpaceNotBetweenWords(String name) {
+        UpdateNameRequest updateNameRequest = UpdateNameRequest.builder()
+                .name(name)
+                .build();
 
-        initialName = given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(200)
-                .extract()
-                .path("name");
+        GetProfileResponse initialProfile= new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
 
-        String requestBody = String.format(
-                """
-                        {
-                          "name": "%s"
-                        }
-                        """, name);
-        //Ошибка если есть пробел до/после, или имя состоит пробелов
-        given()
-                .header("Authorization", userAuthHeader)
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .body(requestBody)
-                .put("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .assertThat()
-                .statusCode(400)
-                .body(Matchers.equalTo("Name must contain two words with letters only"));
-        given()
-                .header("Authorization", userAuthHeader)
-                .get("http://localhost:4111/api/v1/customer/profile")
-                .then()
-                .statusCode(200)
-                .body("name", Matchers.equalTo(initialName));
+        new CrudRequester(userSpec, Endpoint.UPDATE_NAME, ResponseSpecs.requestReturnErrorInBody(UPDATE_NAME_ERROR_MESSAGE))
+                .update(updateNameRequest);
+
+        GetProfileResponse profileResponse = new ValidatedCrudRequester<GetProfileResponse>
+                (userSpec, Endpoint.PROFILE, ResponseSpecs.requestReturnsOK())
+                .get();
+
+        ModelAssertions.assertThatModels(initialProfile, profileResponse).match();
     }
 }

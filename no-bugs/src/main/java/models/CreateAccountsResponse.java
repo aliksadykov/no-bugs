@@ -12,8 +12,8 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 public class CreateAccountsResponse extends BaseModel {
-    private long id;
+    private int id;
     private String accountNumber;
-    private double balance;
+    private float balance;
     private List<String> transactions;
 }

@@ -1,6 +1,6 @@
 package models;
 
-import generators.GeneratingRule;
+import testdata.GeneratingRule;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class CreateUserRequest extends BaseModel {
-    @GeneratingRule(regex = "^[A-Za-z0-9]{3-15}$")
+    @GeneratingRule(regex = "^[A-Za-z0-9]{3,15}$")
     private String username;
     @GeneratingRule(regex = "^[A-Z]{3}[a-z]{4}[0-9]{3}[$%&]{2}$")
     private String password;

@@ -7,6 +7,9 @@ import requests.skeleton.Endpoint;
 import requests.skeleton.HttpRequest;
 import requests.skeleton.interfaces.CrudEndpointInterface;
 
+import java.util.Arrays;
+import java.util.List;
+
 public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest implements CrudEndpointInterface {
     private CrudRequester crudRequester;
 
@@ -17,17 +20,39 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
 
     @Override
     public T post(BaseModel model) {
-        return (T) crudRequester.post(model).extract().as(endpoint.getResponseModel());
+        return (T) crudRequester
+                .post(model)
+                .extract()
+                .as(endpoint.getResponseModel());
+    }
+
+    public T post() {
+        return post(null);
+    }
+
+    public List<T> getList() {
+        T[] response = (T[]) crudRequester
+                .get()
+                .extract()
+                .as(endpoint.getResponseModel().arrayType());
+
+        return Arrays.asList(response);
     }
 
     @Override
-    public Object get(long id) {
-        return null;
+    public T get() {
+        return (T) crudRequester
+                .get()
+                .extract()
+                .as(endpoint.getResponseModel());
     }
 
     @Override
-    public Object update(long id, BaseModel baseModel) {
-        return null;
+    public T update(BaseModel model) {
+        return (T) crudRequester
+                .update(model)
+                .extract()
+                .as(endpoint.getResponseModel());
     }
 
     @Override

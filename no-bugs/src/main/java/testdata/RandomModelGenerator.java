@@ -1,4 +1,4 @@
-package generators;
+package testdata;
 import com.github.curiousoddman.rgxgen.RgxGen;
 
 import java.lang.reflect.Field;

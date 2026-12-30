@@ -28,14 +28,29 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .spec(responseSpecification);
     }
 
-    @Override
-    public Object get(long id) {
-        return null;
+    public ValidatableResponse post() {
+        return post(null);
     }
 
     @Override
-    public Object update(long id, BaseModel baseModel) {
-        return null;
+    public ValidatableResponse get() {
+        return given()
+                .spec(requestSpecification)
+                .get(endpoint.getUrl())
+                .then()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    @Override
+    public ValidatableResponse update(BaseModel baseModel) {
+        return given()
+                .spec(requestSpecification)
+                .body(baseModel)
+                .put(endpoint.getUrl())
+                .then()
+                .assertThat()
+                .spec(responseSpecification);
     }
 
     @Override

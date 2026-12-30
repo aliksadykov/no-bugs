@@ -1,6 +1,6 @@
 package requests.steps;
 
-import generators.RandomModelGenerator;
+import testdata.RandomModelGenerator;
 import models.CreateUserRequest;
 import models.CreateUserResponse;
 import requests.skeleton.Endpoint;
